@@ -542,11 +542,11 @@ function face(el, name, a){
 }
 function render(x){
   const a = document.createElement('span'), t = document.createElement('div'), b = document.createElement('b'), m = document.createElement('small');
-  a.className = 'ava'; face(a, x.name, x.avatar); appendNameWithBadges(b, x.name, x.id, x.premium); m.textContent = '@' + x.id + (x.last ? ' · ' + x.last : '');
+  a.className = 'ava'; face(a, x.name, x.avatar); b.textContent = x.name + badge(x.id); m.textContent = '@' + x.id + (x.last ? ' · ' + x.last : '');
   a.onclick = e => { e.stopPropagation(); profile(x.id); };
   t.append(b, m); x.row.replaceChildren(a, t);
 }
-const hello = () => ({type:'hello', name:(me.name + (me.emoji ? ' ' + me.emoji : '')).trim(), bio:me.bio || '', avatar:me.avatar || '', gifts:(me.gifts || []).slice(-20), color:me.color || '', banner:me.banner || '', premium:!!me.premium});
+const hello = () => ({type:'hello', name:(me.name + ' ' + (me.emoji || '')).trim() + (me.premium ? ' ⭐' : ''), bio:me.bio || '', avatar:me.avatar || '', gifts:(me.gifts || []).slice(-20), color:me.color || '', banner:me.banner || '', premium:!!me.premium});
 
 function open(u){
   cur = u;
@@ -691,7 +691,7 @@ function show(d, mine, x, time = Date.now(), old = false, pending = false, mid =
 
   box.onclick = () => openMsgMenu(x, mid, mine);
 
-  const preview = (mine ? 'Вы: ' : '') + (d.type === 'text' ? d.text.slice(0,30) : {audio:'Голосовое сообщение', video:'Видеосообщение', img:'Фотография', gift:'Подарок'}[d.type]);
+  const preview = (mine ? 'Вы: ' : '') + (d.type === 'text' ? d.text.slice(0,30) : {audio:'🎤 Голосовое', video:'⭕ Кружок', img:'🖼 Фото', gift:'🎁 Подарок'}[d.type]);
   box.dataset.preview = preview;
   x.log.append(box);
   x.last = preview;
@@ -875,11 +875,12 @@ function tab(t){
   }
   for (const b of $('tabs').children) b.classList.toggle('sel', b.dataset.tab === t);
   $('myuser').textContent = (me.phone ? me.phone + ' • ' : '') + '@' + me.user;
-  appendNameWithBadges($('title'), ((me.name || '') + (me.emoji ? ' ' + me.emoji : '')).trim(), me.user, me.premium);
+  $('title').textContent = (me.name || '') + ' ' + (me.emoji || '') + (me.premium ? ' ⭐' : '');
+  $('title').textContent += badge(me.user);
   if (me.user === 'koklandos' && !me.bonus) { me.bonus = true; me.stars = (me.stars || 0) + 1000000; saveProfile(); }
   document.body.classList.toggle('prem', !!me.premium);
   const count = q => document.querySelectorAll('.m.mine' + q).length;
-  $('stats').innerHTML = `Сообщений: <b>${count('')}</b> · Голосовых: <b>${count(' audio')}</b> · Кружков: <b>${count(' video')}</b> · Звёзд: <b>${me.stars || 0}</b> · Подарков: <b>${(me.gifts || []).length}</b>`;
+  $('stats').textContent = `💬 ${count('')} отправлено · 🎤 ${count(' audio')} · ⭕ ${count(' video')} · ★ ${me.stars || 0} · 🎁 ${(me.gifts || []).length}`;
   $('profile').style.setProperty('--hero', me.color || '#465263');
   const hero = $('profile').querySelector('.hero');
   hero.style.backgroundImage = me.banner ? `url("${me.banner}")` : '';
@@ -967,7 +968,7 @@ $('changePass').onclick = async () => {
 $('activate').onclick = () => {
   if ($('promo').value.trim().toLowerCase() !== 'могмог') return alert('Неверное слово.');
   me.premium = true; $('promo').value = '';
-  saveProfile(); tab('settings'); alert('TikaGram Premium активирован!');
+  saveProfile(); tab('settings'); alert('⭐ Premium активирован!');
 };
 $('share').onclick = async () => {
   const text = 'Напиши мне в TikaGram: @' + me.user + ' ' + location.href;
@@ -991,88 +992,20 @@ function size(v){ document.documentElement.style.setProperty('--fs', v + 'px'); 
 $('size').oninput = () => size($('size').value);
 size(read('size') || 15);
 
-const ICONS = {
-  search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
-  chat:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.5 3 2 6.8 2 11.5c0 2.6 1.4 5 3.6 6.6L4.5 21.5l3.8-1.9c1.1.3 2.4.4 3.7.4 5.5 0 10-3.8 10-8.5S17.5 3 12 3zm-4 9.5a1.3 1.3 0 1 1 0-2.6 1.3 1.3 0 0 1 0 2.6zm4 0a1.3 1.3 0 1 1 0-2.6 1.3 1.3 0 0 1 0 2.6zm4 0a1.3 1.3 0 1 1 0-2.6 1.3 1.3 0 0 1 0 2.6z"/></svg>',
-  user:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.8 3.6-6.5 8-6.5s8 2.7 8 6.5v1H4v-1z"/></svg>',
-  gear:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.6 7.6 0 0 0 .1-1 7.6 7.6 0 0 0-.1-1l2.1-1.6a.5.5 0 0 0 .1-.6l-2-3.5a.5.5 0 0 0-.6-.2l-2.5 1a7.3 7.3 0 0 0-1.7-1l-.4-2.6a.5.5 0 0 0-.5-.4h-4a.5.5 0 0 0-.5.4l-.4 2.6a7.3 7.3 0 0 0-1.7 1l-2.5-1a.5.5 0 0 0-.6.2l-2 3.5a.5.5 0 0 0 .1.6L4.6 11a7.6 7.6 0 0 0-.1 1 7.6 7.6 0 0 0 .1 1l-2.1 1.6a.5.5 0 0 0-.1.6l2 3.5a.5.5 0 0 0 .6.2l2.5-1a7.3 7.3 0 0 0 1.7 1l.4 2.6a.5.5 0 0 0 .5.4h4a.5.5 0 0 0 .5-.4l.4-2.6a7.3 7.3 0 0 0 1.7-1l2.5 1a.5.5 0 0 0 .6-.2l2-3.5a.5.5 0 0 0 .1-.6L19.4 13zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>',
-  gift:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>',
-  clip:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.9-9.9a4 4 0 0 1 5.7 5.7l-9.9 9.9a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg>',
-  mic:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 18v4m-3 0h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
-  circle:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>',
-  send:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.6 21 12 3.4 3.4l2.7 7.1L14 12l-7.9 1.5-2.7 7.1z"/></svg>',
-  star:'<svg viewBox="0 0 24 24" fill="#ffb800"><path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9L12 2.5z"/></svg>',
-  crown:'<svg viewBox="0 0 24 24" fill="#ffb800"><path d="M3 18h18v2H3v-2zm0-2L2 7l5.5 4.5L12 5l4.5 6.5L22 7l-1 9H3z"/></svg>',
-  palette:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a9 9 0 0 0 0 18h1.5a2 2 0 0 0 0-4H12a2 2 0 0 1 0-4h5a4 4 0 0 0 4-4 6 6 0 0 0-9-5z"/><circle cx="7.5" cy="10.5" r="1" fill="currentColor"/><circle cx="9.5" cy="7.5" r="1" fill="currentColor"/><circle cx="14.5" cy="7.5" r="1" fill="currentColor"/></svg>',
-  smile:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1" fill="currentColor"/><circle cx="15" cy="10" r="1" fill="currentColor"/><path d="M8.5 14.5c1 1.4 2.2 2 3.5 2s2.5-.6 3.5-2"/></svg>',
-  image:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg>',
-  camera:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h3l2-3h6l2 3h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/><circle cx="12" cy="13" r="3.5"/></svg>',
-  roulette:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v6M12 15v6M3 12h6M15 12h6"/></svg>',
-  share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.3 10.8 7.4-4.6M8.3 13.2l7.4 4.6"/></svg>',
-  shield:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 4.5 6.5v5.5c0 4.8 3.2 8.7 7.5 10 4.3-1.3 7.5-5.2 7.5-10V6.5L12 3z"/></svg>',
-  save:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 3h11l4 4v14H5V3z"/><path d="M9 3v5h6V3M8 14h8v7H8v-7z"/></svg>',
-  info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',
-  bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>',
-  key:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4"/><path d="m11 12 9-9m-2 2 2.5 2.5M15.5 7.5 18 10"/></svg>',
-  download:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>',
-  upload:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0-4 4m4-4 4 4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>',
-  trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/></svg>',
-  logout:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4m7 12 5-5-5-5m5 5H9"/></svg>',
-  close:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
-  flip:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-9l2-2m-2 2 2 2M4 17h9l-2 2m2-2-2-2"/></svg>',
-  flash:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg>'
-};
-
-function mountStaticIcons(){
-  if ($('ico-search')) $('ico-search').innerHTML = ICONS.search;
-  if ($('look')) $('look').innerHTML = ICONS.user;
-  if ($('gift')) $('gift').innerHTML = ICONS.gift;
-  if ($('clip')) $('clip').innerHTML = ICONS.clip;
-  for (const el of document.querySelectorAll('[data-ico]')) {
-    const key = el.dataset.ico;
-    if (ICONS[key]) el.innerHTML = ICONS[key];
-  }
-}
-
-function appendNameWithBadges(container, rawName, uid, isPrem){
-  container.textContent = rawName || '';
-  if (isPrem) {
-    const s = document.createElement('span');
-    s.className = 'm-ico';
-    s.innerHTML = ICONS.star;
-    container.append(s);
-  }
-  if (uid === 'koklandos') {
-    const c = document.createElement('span');
-    c.className = 'm-ico';
-    c.innerHTML = ICONS.crown;
-    c.append(document.createTextNode(' Создатель'));
-    container.append(c);
-  }
-}
-
-const gArt = (bg1, bg2, inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient></defs><rect x="8" y="8" width="104" height="104" rx="30" fill="url(#g)"/><circle cx="94" cy="26" r="3.5" fill="#fff" opacity=".75"/><circle cx="26" cy="92" r="2.5" fill="#fff" opacity=".6"/>${inner}</svg>`;
-
+const badge = u => u === 'koklandos' ? ' 👑 Создатель' : '';
+const art = (c1, c2, body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>${body}<path fill="#fff" d="M80 8l3 8 8 3-8 3-3 8-3-8-8-3 8-3zM16 62l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></svg>`;
 const GIFTS = {
-  box:     ['Подарочная коробка', 50,   gArt('#ff758c','#ff7eb3','<rect x="30" y="54" width="60" height="38" rx="8" fill="#fff"/><rect x="26" y="42" width="68" height="15" rx="6" fill="#fff9e6"/><rect x="55" y="42" width="10" height="50" fill="#ff5e7e"/><path d="M60 42C42 40 46 22 60 42C74 22 78 40 60 42z" fill="#ffe066"/>')],
-  heart:   ['Сердце в стекле',    150,  gArt('#ff5e9e','#c9184a','<circle cx="60" cy="62" r="30" fill="#ffffff28" stroke="#fff" stroke-width="2.5"/><path d="M60 83C34 65 42 44 60 56C78 44 86 65 60 83z" fill="#fff"/><path d="M44 42l32 36" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".55"/>')],
-  teddy:   ['Плюшевый мишка',    250,  gArt('#f6bd60','#e07a5f','<circle cx="38" cy="38" r="11" fill="#fff"/><circle cx="82" cy="38" r="11" fill="#fff"/><circle cx="60" cy="60" r="24" fill="#fff"/><circle cx="51" cy="57" r="3" fill="#5c3d2e"/><circle cx="69" cy="57" r="3" fill="#5c3d2e"/><ellipse cx="60" cy="64" rx="5" ry="3.5" fill="#d9534f"/>')],
-  cake:    ['Праздничный торт',  350,  gArt('#a29bfe','#6c5ce7','<rect x="28" y="56" width="64" height="34" rx="10" fill="#fff"/><rect x="34" y="42" width="52" height="18" rx="8" fill="#ffeaa7"/><rect x="57" y="25" width="6" height="17" rx="3" fill="#ff7675"/><circle cx="60" cy="20" r="4.5" fill="#ffd43b"/>')],
-  rocket:  ['Космос-ракета',     500,  gArt('#48cae4','#0077b6','<path d="M60 22c14 14 16 34 10 52H50c-6-18-4-38 10-52z" fill="#fff"/><circle cx="60" cy="48" r="8" fill="#023e8a" stroke="#ffd166" stroke-width="2.5"/><path d="M47 64l-11 12 13-2M73 64l11 12-13-2" fill="#ff9f1c"/><path d="M54 74l6 18 6-18z" fill="#ffb703"/>')],
-  roses:   ['Букет роз',         750,  gArt('#ff4d6d','#800f2f','<path d="M60 66v30M45 72l15 16M75 72L60 88" stroke="#b8f2e6" stroke-width="4" stroke-linecap="round"/><circle cx="46" cy="52" r="13" fill="#fff"/><circle cx="74" cy="52" r="13" fill="#fff"/><circle cx="60" cy="42" r="15" fill="#fff0f3"/>')],
-  cup:     ['Кубок чемпиона',    1000, gArt('#ffd166','#e09f3e','<path d="M38 30h44v18c0 14-10 23-22 23s-22-9-22-23V30z" fill="#fff"/><path d="M38 35H27c0 12 6 18 11 18M82 35h11c0 12-6 18-11 18" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M55 71h10v12H55zM44 83h32v7H44z" fill="#fff"/>')],
-  crown:   ['Корона короля',     1500, gArt('#f72585','#7209b7','<path d="M26 78l-5-36 22 15 17-24 17 24 22-15-5 36H26z" fill="#ffd166"/><rect x="26" y="81" width="68" height="8" rx="4" fill="#fff"/><circle cx="60" cy="64" r="5" fill="#4cc9f0"/>')],
-  ring:    ['Кольцо с бриллиантом',2200,gArt('#4ea8de','#5e60ce','<circle cx="60" cy="70" r="22" fill="none" stroke="#fff" stroke-width="7"/><polygon points="60,26 74,40 60,54 46,40" fill="#caf0f8" stroke="#fff" stroke-width="2"/>')],
-  astron:  ['Астронавт',         3000, gArt('#3a86ff','#1d3557','<circle cx="60" cy="54" r="23" fill="#fff"/><rect x="44" y="42" width="32" height="20" rx="9" fill="#1d3557"/><circle cx="52" cy="50" r="2.5" fill="#90e0ef"/><rect x="40" y="76" width="40" height="20" rx="8" fill="#f1faee"/>')],
-  gem:     ['Синий бриллиант',   5000, gArt('#00bbf9','#00509d','<polygon points="36,30 84,30 98,48 60,94 22,48" fill="#fff"/><polygon points="36,30 84,30 72,48 48,48" fill="#caf0f8"/><line x1="22" y1="48" x2="98" y2="48" stroke="#90e0ef" stroke-width="2"/>')],
-  dragon:  ['Золотой дракон',    8000, gArt('#ff5400','#6a040f','<path d="M30 82c0-24 16-48 42-52-6 10-4 18 4 22 10 5 18 14 14 28-4 12-18 18-36 18H26" fill="#ffd166"/><path d="M74 36l14-6-6 12z" fill="#fff"/><circle cx="74" cy="40" r="3" fill="#6a040f"/>')]
+  box:['Подарочная коробка', 50, art('#ff6a88','#a01658','<rect x="20" y="42" width="60" height="46" rx="6" fill="url(#g)"/><rect x="15" y="32" width="70" height="16" rx="5" fill="url(#g)"/><path d="M45 32h10v56H45zM50 32C20 30 28 5 50 32C72 5 80 30 50 32z" fill="#ffd45e"/>')],
+  heart:['Хрустальное сердце', 150, art('#ffb3d9','#d3166b','<path d="M50 88C-12 50 18 2 50 30C82 2 112 50 50 88z" fill="url(#g)"/><path d="M50 30L32 52l18 36 18-36zM14 40l18 12M86 40L68 52" fill="#fff3" stroke="#fff8"/>')],
+  rocket:['Ракета', 500, art('#e8f1ff','#5b7bd5','<path d="M38 70L50 96l12-26z" fill="#ff9a2e"/><path d="M34 52L18 76l20-6zM66 52l16 24-20-6zM50 6C72 26 70 52 62 72H38C30 52 28 26 50 6z" fill="url(#g)"/><circle cx="50" cy="38" r="9" fill="#1b2a55" stroke="#ffd45e" stroke-width="3"/>')],
+  cup:['Золотой кубок', 1000, art('#fff0a0','#b97a00','<path d="M28 14h44v24c0 32-44 32-44 0zM44 60h12v16H44zM30 76h40v14H30z" fill="url(#g)"/><path d="M28 22H14c0 20 10 24 18 24M72 22h14c0 20-10 24-18 24" fill="none" stroke="url(#g)" stroke-width="6"/><path d="M50 22l4 9 10 1-8 7 3 10-9-6-9 6 3-10-8-7 10-1z" fill="#fff"/>')],
+  gem:['Алмаз', 5000, art('#c8fbff','#1670d8','<path d="M26 18h48l20 24-44 50L6 42z" fill="url(#g)"/><path d="M6 42h88M26 18l10 24 14 50 14-50 10-24M36 42l14-24 14 24" fill="none" stroke="#fffb" stroke-width="2"/>')]
 };
-
 function picture(id, cls){
-  const wrap = document.createElement('span');
-  wrap.className = cls === 'gift' ? 'gift-msg-ico' : 'gift-card-ico';
-  wrap.innerHTML = GIFTS[id][2];
-  return wrap;
+  const i = new Image();
+  i.src = 'data:image/svg+xml,' + encodeURIComponent(GIFTS[id][2]);
+  i.alt = GIFTS[id][0]; i.className = cls || '';
+  return i;
 }
 let viewing = null;
 function el(tag, text, cls){ const e = document.createElement(tag); e.textContent = text || ''; if (cls) e.className = cls; return e; }
@@ -1091,8 +1024,8 @@ function profile(u){
   const hero = el('div', '', 'hero');
   hero.style.setProperty('--hero', x.color || '#465263');
   if (x.banner) hero.style.backgroundImage = `url("${x.banner}")`;
-  const h2 = el('h2'); appendNameWithBadges(h2, x.name, u, x.premium); hero.append(a, h2, el('div', x.conn && x.conn.open ? 'в сети' : 'не в сети'));
-  const premRow = el('div'); if (x.premium) { premRow.innerHTML = ICONS.star + ' <b>TikaGram Premium</b>'; } sheet(hero, el('b', '@' + u), el('div', x.bio), premRow, el('div', 'Подарки: ' + (x.gifts || []).length), g, write_);
+  hero.append(a, el('h2', x.name + badge(u)), el('div', x.conn && x.conn.open ? 'в сети' : 'не в сети'));
+  sheet(hero, el('b', '@' + u), el('div', x.bio), el('div', x.premium ? '⭐ TikaGram Premium' : ''), el('div', 'Подарки: ' + (x.gifts || []).length), g, write_);
   $('sheet').className = 'full';
   if (!(x.conn && x.conn.open)) connect(u);
 }
@@ -1194,15 +1127,12 @@ $('text').onkeydown = e => {
 let mode = 'audio', holding = false, locked = false, hold, x0, y0, tick, typed = 0, facing = 'user', torch = false, frame;
 const act = $('act');
 function icon(){
-  const nextKey = $('text').value.trim() ? 'send' : mode === 'audio' ? 'mic' : 'circle';
-  if (act.dataset.icoKey !== nextKey) {
-    act.dataset.icoKey = nextKey;
-    act.innerHTML = ICONS[nextKey];
+  const next = $('text').value.trim() ? '➤' : mode === 'audio' ? '🎤' : '⭕';
+  if (act.textContent !== next) {
+    act.textContent = next;
     act.classList.remove('pop'); act.offsetHeight; act.classList.add('pop');
   }
 }
-mountStaticIcons();
-icon();
 $('text').oninput = () => {
   icon();
   const x = cur && chats.get(cur), c = x && x.conn;
