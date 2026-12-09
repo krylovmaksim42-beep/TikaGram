@@ -55,7 +55,7 @@ as $$
     select 1 from public.conversation_members m
     where m.conversation_id = target_conversation and m.user_id = auth.uid()
   );
-$;
+$$;
 revoke all on function public.is_conversation_member(uuid) from public;
 grant execute on function public.is_conversation_member(uuid) to authenticated;
 
