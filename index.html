@@ -645,10 +645,10 @@ header,#bar,#tabs,#login,.card,#list .row,summary,#settings>button,.m:not(.v),in
 </head>
 <body><canvas id="liquid-trail" aria-hidden="true"></canvas>
 <header><button id="back" hidden>←</button><div class="ava" id="ava">M</div><div id="head-info" style="flex:1;min-width:0;cursor:pointer"><b id="who">TikaGram</b><span id="status">не в сети</span></div></header>
-<form id="login">
+<form id="login" onsubmit="return false;">
   <input id="user" placeholder="Юзернейм (латиница, цифры, _)" required pattern="[A-Za-z0-9_]{3,20}" autocapitalize="none" autocomplete="username">
   <input id="pass" type="password" placeholder="Твой пароль (от 8 символов)" required minlength="8" autocomplete="current-password">
-  <button type="button" id="login-submit">Войти</button>
+  <button type="submit">Войти</button>
   <button type="button" id="signup" style="background:var(--card);color:var(--accent);box-shadow:none">Создать аккаунт</button>
   <button type="button" id="forgot" style="background:transparent;color:var(--muted);box-shadow:none">Забыли пароль?</button>
   <small id="auth-note" style="text-align:center;color:var(--muted)">Вход по юзернейму и паролю</small>
@@ -1162,11 +1162,10 @@ async function finishAuth(authUser){
   const acc=read('acc-'+profile.username)||{};
   enter(profile.username,{...acc,name:profile.display_name||profile.username,bio:profile.bio||'',authId:authUser.id});
 }
-async function doLogin(){
+$('login').onsubmit = async e => {
+  e.preventDefault();
   const username=clean($('user').value), password=$('pass').value;
-  if(!/^[a-z0-9_]{3,20}$/.test(username)){ $('auth-note').textContent='Юзернейм: 3–20 символов, латиница, цифры и _.'; return; }
-  if(!password){ $('auth-note').textContent='Введи пароль.'; return; }
-  $('login-submit').disabled=true;
+  if(!/^[a-z0-9_]{3,20}$/.test(username)) return $('auth-note').textContent='Юзернейм: 3–20 символов, латиница, цифры и _.';
   $('auth-note').textContent='Входим…';
   try {
     const {data,error}=await sb.auth.signInWithPassword({email:authEmail(username),password});
@@ -1174,10 +1173,8 @@ async function doLogin(){
     await finishAuth(data.user);
   } catch(err) {
     $('auth-note').textContent='Ошибка: '+(err?.message || String(err));
-  } finally { $('login-submit').disabled=false; }
-}
-$('login-submit').addEventListener('click',doLogin);
-$('login').addEventListener('submit',e=>e.preventDefault());
+  }
+};
 function makeRecoveryCode(){
   const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const bytes=new Uint8Array(6);
