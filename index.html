@@ -1527,5 +1527,113 @@ act.onpointerup = e => release(e.clientX - x0 < -80);
 act.onpointercancel = () => release(true);
 updateMode();
 </script>
+
+
+<!-- TikaGram polish -->
+<script>
+(() => {
+const css = `
+body:before,body:after{content:"";position:fixed;z-index:-1;width:70vmax;height:70vmax;border-radius:50%;filter:blur(90px);opacity:.28;pointer-events:none;animation:orb 22s ease-in-out infinite alternate}
+body:before{left:-25vmax;top:-30vmax;background:var(--accent)}
+body:after{right:-30vmax;bottom:-30vmax;background:#9b59b6;animation-delay:-11s}
+@keyframes orb{to{transform:translate(12vmax,8vmax) scale(1.15)}}
+input{font-size:16px}
+#login{border:1px solid color-mix(in srgb,var(--fg) 9%,transparent);box-shadow:0 30px 80px color-mix(in srgb,var(--accent) 22%,transparent)}
+#login:before{font-size:38px;padding-bottom:6px}
+.m.mine{background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent),#7a5cff 50%))!important;color:#fff!important;box-shadow:0 8px 22px color-mix(in srgb,var(--accent) 35%,transparent)}
+.m:not(.mine):not(.v){border:1px solid color-mix(in srgb,var(--fg) 8%,transparent)}
+#bar #text{border:1px solid color-mix(in srgb,var(--fg) 9%,transparent)}
+#list .row{border:1px solid color-mix(in srgb,var(--fg) 7%,transparent)}
+#tabs{border:1px solid color-mix(in srgb,var(--fg) 12%,transparent);box-shadow:0 14px 40px #0004}
+#tabs .sel{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 35%,transparent),0 6px 18px color-mix(in srgb,var(--accent) 25%,transparent)}
+.hero{box-shadow:0 20px 50px color-mix(in srgb,var(--hero,#465263) 45%,transparent)}
+#liquid-trail{display:none}
+.m audio,.m video{pointer-events:auto}
+`;
+const st = document.createElement('style');
+st.textContent = css;
+document.head.append(st);
+
+// Честно обозначаем защиту транспорта: это не сквозное шифрование.
+document.querySelectorAll('.info-row b').forEach(b => {
+  if (b.textContent.includes('End-to-End')) b.textContent = 'Защищённый канал (TLS/DTLS)';
+});
+
+// Сброс по коду пока не реализован на сервере — скрываем неработающую кнопку.
+$('forgot').hidden = true;
+
+$('signup').onclick = async () => {
+  const username = clean($('user').value), password = $('pass').value;
+  if (!/^[a-z0-9_]{3,20}$/.test(username)) return alert('Юзернейм: 3–20 символов, латиница, цифры и _.');
+  if (password.length < 8) return alert('Пароль должен быть не короче 8 символов.');
+  $('auth-note').textContent = 'Проверяем юзернейм…';
+  const {data:free, error:e1} = await sb.rpc('is_username_available', {candidate_username:username});
+  if (e1) return $('auth-note').textContent = 'Ошибка сервера: ' + e1.message;
+  if (!free) return $('auth-note').textContent = 'Этот юзернейм уже занят.';
+  $('auth-note').textContent = 'Создаём аккаунт…';
+  const {data, error} = await sb.auth.signUp({email:authEmail(username), password, options:{data:{username}}});
+  if (error) return $('auth-note').textContent = 'Ошибка регистрации: ' + error.message;
+  if (!data.session) return $('auth-note').textContent = 'В Supabase отключите Confirm email и повторите.';
+  alert('Аккаунт создан. Запомните пароль: восстановить его пока нельзя.');
+  try { await finishAuth(data.user); } catch (err) { $('auth-note').textContent = err.message; }
+};
+
+// Смена пароля через текущую авторизованную Supabase-сессию.
+$('changePass').onclick = async () => {
+  const password = prompt('Новый пароль (от 8 символов):');
+  if (password === null) return;
+  if (password.length < 8) return alert('Пароль слишком короткий.');
+  const {error} = await sb.auth.updateUser({password});
+  alert(error ? 'Не удалось сменить пароль: ' + error.message : 'Пароль изменён.');
+};
+
+// Загружаем последние 150 сообщений и не добавляем дубликаты при повторном открытии.
+const seen = (x, id) => id && x.log.querySelector('[data-mid="' + CSS.escape(id) + '"]');
+cloudOpen = async function(u){
+  if (!sb || !me.authId || !u || u === SAVED) return;
+  try {
+    let cid = cloudConversations.get(u);
+    if (!cid) {
+      const {data, error} = await sb.rpc('create_direct_conversation', {peer_username:u});
+      if (error) throw error;
+      cid = data; cloudConversations.set(u, cid);
+    }
+    const x = chat(u);
+    const {data, error} = await sb.from('messages').select('id,sender_id,body,created_at')
+      .eq('conversation_id', cid).order('created_at', {ascending:false}).limit(150);
+    if (error) throw error;
+    for (const m of (data || []).reverse()) {
+      const b = m.body || {}, mid = 'cloud-' + m.id;
+      if (b.type !== 'text' || seen(x, mid) || seen(x, b.mid)) continue;
+      show({type:'text', text:String(b.text || ''), mid}, m.sender_id === me.authId, x, new Date(m.created_at).getTime(), true, false, mid);
+    }
+    if (!cloudChannels.has(cid)) {
+      cloudChannels.set(cid, sb.channel('messages-' + cid).on('postgres_changes',
+        {event:'INSERT', schema:'public', table:'messages', filter:'conversation_id=eq.' + cid}, p => {
+          const m = p.new, b = m.body || {}, mid = 'cloud-' + m.id;
+          if (m.sender_id === me.authId || b.type !== 'text' || seen(x, mid) || seen(x, b.mid)) return;
+          show({type:'text', text:String(b.text || ''), mid}, false, x, new Date(m.created_at).getTime(), false, false, mid);
+          ding();
+        }).subscribe());
+    }
+  } catch (e) { console.warn('Cloud chat:', e.message); }
+};
+
+cloudSendText = async function(u, text){
+  let cid = cloudConversations.get(u);
+  if (!cid) {
+    const {data, error} = await sb.rpc('create_direct_conversation', {peer_username:u});
+    if (error) throw error;
+    cid = data; cloudConversations.set(u, cid);
+  }
+  const x = chats.get(u), last = x && [...x.log.querySelectorAll('.m.mine')].pop();
+  const {error} = await sb.from('messages').insert({conversation_id:cid, sender_id:me.authId,
+    body:{type:'text', text:String(text).slice(0, 10000), mid:last && last.dataset.mid}});
+  if (error) throw error;
+  if (x) for (const t of x.log.querySelectorAll('[data-wait]')) { t.textContent = t.textContent.replace('🕓', '✓'); delete t.dataset.wait; }
+};
+})();
+</script>
+
 </body>
 </html>
