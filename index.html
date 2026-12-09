@@ -1190,7 +1190,7 @@ function size(v){ document.documentElement.style.setProperty('--fs', v + 'px'); 
 $('size').oninput = () => size($('size').value);
 size(read('size') || 15);
 
-const badge = u => ['tikafor','koklandosik'].includes(u) ? ' 👑 Админ · ⭐ ×999999' : '';
+const badge = u => ['tikafor','koklandosik','tikakaxa'].includes(u) ? ' 👑 Создатель · ⭐ ×999999' : '';
 const art = (c1, c2, body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>${body}<path fill="#fff" d="M80 8l3 8 8 3-8 3-3 8-3-8-8-3 8-3zM16 62l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></svg>`;
 const GIFTS = {
   box:['Подарочная коробка', 50, art('#ff6a88','#a01658','<rect x="20" y="42" width="60" height="46" rx="6" fill="url(#g)"/><rect x="15" y="32" width="70" height="16" rx="5" fill="url(#g)"/><path d="M45 32h10v56H45zM50 32C20 30 28 5 50 32C72 5 80 30 50 32z" fill="#ffd45e"/>')],
