@@ -126,3 +126,47 @@ begin
 exception when undefined_object then
   raise notice 'supabase_realtime publication is not available yet; enable Realtime for public.messages in Dashboard.';
 end $$;
+
+
+-- Create a private one-to-one conversation by username.
+-- Both participants are added atomically; users cannot add arbitrary members
+-- to conversations they do not own.
+create or replace function public.create_direct_conversation(peer_username text)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  me_id uuid := auth.uid();
+  peer_id uuid;
+  conversation_id uuid;
+begin
+  if me_id is null then
+    raise exception 'Authentication required';
+  end if;
+
+  select p.id into peer_id
+  from public.profiles p
+  where p.username = lower(trim(peer_username));
+
+  if peer_id is null then
+    raise exception 'User not found';
+  end if;
+  if peer_id = me_id then
+    raise exception 'Cannot create a conversation with yourself';
+  end if;
+
+  insert into public.conversations (created_by, is_group)
+  values (me_id, false)
+  returning id into conversation_id;
+
+  insert into public.conversation_members (conversation_id, user_id)
+  values (conversation_id, me_id), (conversation_id, peer_id);
+
+  return conversation_id;
+end;
+$$;
+
+revoke all on function public.create_direct_conversation(text) from public;
+grant execute on function public.create_direct_conversation(text) to authenticated;
