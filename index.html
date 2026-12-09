@@ -1017,6 +1017,7 @@ async function enter(user, acc){
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
   } catch { alert('Браузер не дал открыть хранилище, история не сохранится.'); }
   if (['tikafor','koklandosik','tikakaxa'].includes(user)) { me.admin = true; me.stars = 999999; me.premium = true; }
+  tab('list');
   start(); state();
 };
 let db;
@@ -1057,7 +1058,7 @@ function tab(t){
   $('myuser').textContent = (me.phone ? me.phone + ' • ' : '') + '@' + me.user;
   $('title').textContent = (me.name || '') + ' ' + (me.emoji || '') + (me.premium ? ' ⭐' : '');
   $('title').textContent += badge(me.user);
-  if (['tikafor','koklandosik'].includes(me.user) && !me.bonus) { me.bonus = true; me.stars = (me.stars || 0) + 1000000; saveProfile(); }
+  if (['tikafor','koklandosik','tikakaxa'].includes(me.user) && !me.bonus) { me.bonus = true; me.stars = 999999; saveProfile(); }
   document.body.classList.toggle('prem', !!me.premium);
   const count = q => document.querySelectorAll('.m.mine' + q).length;
   $('stats').textContent = `${me.admin ? '👑 ADMIN · Создатель TikaGram · ' : ''}Сообщения: ${count('')} · Голосовые: ${count(' audio')} · Видеокружки: ${count(' video')} · Звёзды: ${me.stars || 0} · Подарки: ${(me.gifts || []).length}`;
