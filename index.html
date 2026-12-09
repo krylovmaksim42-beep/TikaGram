@@ -511,6 +511,35 @@ header .ava{width:46px;height:46px}
 #add #invite.invite-btn:active{transform:scale(.92)}
 
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* TikaGram Motion Glass refresh */
+:root{--spring:cubic-bezier(.2,1.35,.35,1);--smooth:cubic-bezier(.22,1,.36,1)}
+body{background-image:radial-gradient(ellipse at 12% 8%,color-mix(in srgb,var(--accent) 12%,transparent),transparent 42%),radial-gradient(ellipse at 88% 92%,color-mix(in srgb,var(--accent) 9%,transparent),transparent 38%);transition:background .55s var(--smooth),color .35s ease}
+.card,.page,.theme-choice,#bar,#tabs{animation:tgEnter .42s var(--smooth) both}
+.card{backdrop-filter:blur(22px) saturate(1.35);-webkit-backdrop-filter:blur(22px) saturate(1.35);border:1px solid color-mix(in srgb,var(--fg) 7%,transparent);box-shadow:0 12px 34px color-mix(in srgb,var(--fg) 7%,transparent),inset 0 1px 0 #ffffff35}
+button{transition:transform .22s var(--spring),filter .22s ease,box-shadow .25s ease}
+button:active{transform:scale(.965)}
+.theme-choice{position:relative;overflow:hidden}
+.theme-choice:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 25%,#ffffff24 48%,transparent 68%);transform:translateX(-130%);transition:transform .65s ease;pointer-events:none}
+.theme-choice:active:after{transform:translateX(130%)}
+#modeToggle{min-width:76px;height:46px;border-radius:17px;font-size:12px;font-weight:900;letter-spacing:.35px;white-space:nowrap;position:relative;overflow:hidden;touch-action:manipulation}
+#modeToggle.video-mode{background:linear-gradient(135deg,#7958ee,#397ce8)!important;color:white!important;box-shadow:0 7px 22px #6958ee55}
+#modeToggle.audio-mode{background:color-mix(in srgb,var(--accent) 15%,var(--card));}
+#modeToggle.switch-pop{animation:modePop .38s var(--spring)}
+#act{touch-action:none;user-select:none;-webkit-user-select:none;transform-origin:center;will-change:transform,box-shadow}
+#act.on{animation:recordBeat 1.25s ease-in-out infinite}
+#act.locked{animation:lockedFloat 1.6s ease-in-out infinite}
+#act.on svg{filter:drop-shadow(0 1px 4px #ffffff66)}
+#act:active{transform:scale(.9)}
+#act.locked:active{transform:scale(1.08)}
+#timer{transition:opacity .2s ease,transform .25s var(--spring)}
+#over:not([hidden]){animation:tgFade .22s ease both}
+@keyframes tgEnter{from{opacity:0;transform:translateY(9px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes tgFade{from{opacity:0}to{opacity:1}}
+@keyframes modePop{0%{transform:scale(.82) rotate(-5deg)}65%{transform:scale(1.09) rotate(2deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes recordBeat{0%,100%{transform:scale(1)}50%{transform:scale(1.075)}}
+@keyframes lockedFloat{0%,100%{transform:translateY(0) scale(1.03)}50%{transform:translateY(-4px) scale(1.09)}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body><canvas id="liquid-trail" aria-hidden="true"></canvas>
@@ -1134,7 +1163,11 @@ const THEMES = [
   ['Лес','#10231b','#1f4030','#e9f7ee','rgba(27,52,40,.68)','#24875a'],
   ['Сакура','#fde7ef','#f5b8ce','#3d1426','rgba(255,255,255,.74)','#c93672'],
   ['Матрица','#000000','#0c3b17','#7dff9a','rgba(8,24,12,.72)','#0b7a2a'],
-  ['Золото','#17140d','#3a3115','#fbf1d0','rgba(38,33,21,.68)','#96731a']
+  ['Золото','#17140d','#3a3115','#fbf1d0','rgba(38,33,21,.68)','#96731a'],
+  ['Лёд','#eaf6ff','#c6e5fa','#102b42','rgba(255,255,255,.78)','#2698d8'],
+  ['Океан','#061c2a','#10435b','#e5f8ff','rgba(8,42,59,.76)','#00a6c8'],
+  ['Лаванда','#f0eaff','#d9c8ff','#281b42','rgba(255,255,255,.76)','#8657d9'],
+  ['Карбон','#101318','#252b34','#f3f6fa','rgba(27,32,40,.82)','#ff8a36']
 ];
 function theme(t){
   ['--bg','--dot','--fg','--card','--me'].forEach((v,i) => document.documentElement.style.setProperty(v, t[i+1]));
@@ -1370,17 +1403,25 @@ function icon(){
   const next = $('text').value.trim() ? 'send' : mode === 'video' ? 'video' : 'mic';
   if (act.dataset.icon !== next) { act.dataset.icon=next;act.innerHTML=iconSvg(next);act.classList.remove('pop');act.offsetHeight;act.classList.add('pop'); }
 }
+function haptic(pattern=14){
+  try{if(navigator.vibrate) navigator.vibrate(pattern);}catch{}
+}
 function updateMode(){
-  $('modeToggle').textContent = mode === 'audio' ? 'ГС' : 'КРУЖОК';
-  $('modeToggle').setAttribute('aria-label',mode === 'audio' ? 'Сейчас голосовое. Нажми для видеокружка' : 'Сейчас видеокружок. Нажми для голосового');
-  $('modeToggle').title = mode === 'audio' ? 'Переключить на видеокружок' : 'Переключить на голосовое';
+  const button=$('modeToggle');
+  button.textContent = mode === 'audio' ? '🎤 ГС' : '🔵 КРУЖОК';
+  button.classList.toggle('audio-mode',mode==='audio');
+  button.classList.toggle('video-mode',mode==='video');
+  button.setAttribute('aria-pressed',String(mode==='video'));
+  button.setAttribute('aria-label',mode === 'audio' ? 'Выбран режим голосового. Нажми, чтобы включить видеокружок' : 'Выбран режим видеокружка. Нажми, чтобы включить голосовое');
+  button.title = mode === 'audio' ? 'Нажми: переключить на видеокружок' : 'Нажми: переключить на голосовое';
+  button.classList.remove('switch-pop'); void button.offsetWidth; button.classList.add('switch-pop');
   icon();
 }
 $('modeToggle').onclick=()=>{
   if(rec || busy) return;
   mode=mode==='audio'?'video':'audio';
   updateMode();
-  if(navigator.vibrate) navigator.vibrate(12);
+  haptic(18);
 };
 $('text').oninput = () => {
   icon();
@@ -1455,7 +1496,7 @@ act.onpointerdown = e => {
     locked = holding = false;
     act.classList.remove('locked','on');
     if (rec) { rec.cancelled = false; rec.stop(); }
-    if(navigator.vibrate) navigator.vibrate(18);
+    haptic(18);
     return;
   }
   if ($('text').value.trim()) return $('bar').requestSubmit();
@@ -1463,14 +1504,16 @@ act.onpointerdown = e => {
   x0 = e.clientX; y0 = e.clientY;
   hold = setTimeout(() => {
     hold = null; holding = true;
-    if(navigator.vibrate) navigator.vibrate([18,35,18]);
+    haptic([18,35,18]);
+    act.classList.add('on');
     record(mode, act);
   }, 220);
 };
 act.onpointermove = e => {
   if (holding && !locked && y0 - e.clientY > 58) {
     locked = true; act.classList.add('locked');
-    if(navigator.vibrate) navigator.vibrate([25,45,35]);
+    haptic([25,45,35]);
+    act.animate([{transform:'scale(1)'},{transform:'scale(1.18)'},{transform:'scale(1.04)'}],{duration:420,easing:'cubic-bezier(.2,1.4,.4,1)'});
     $('timer').textContent='Запись закреплена · нажми кнопку для отправки';
   }
 };
