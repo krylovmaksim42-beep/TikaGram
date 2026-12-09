@@ -645,7 +645,7 @@ header,#bar,#tabs,#login,.card,#list .row,summary,#settings>button,.m:not(.v),in
 </head>
 <body><canvas id="liquid-trail" aria-hidden="true"></canvas>
 <header><button id="back" hidden>←</button><div class="ava" id="ava">M</div><div id="head-info" style="flex:1;min-width:0;cursor:pointer"><b id="who">TikaGram</b><span id="status">не в сети</span></div></header>
-<form id="login" onsubmit="return false;">
+<form id="login">
   <input id="user" placeholder="Юзернейм (латиница, цифры, _)" required pattern="[A-Za-z0-9_]{3,20}" autocapitalize="none" autocomplete="username">
   <input id="pass" type="password" placeholder="Твой пароль (от 8 символов)" required minlength="8" autocomplete="current-password">
   <button type="submit">Войти</button>
@@ -1167,13 +1167,9 @@ $('login').onsubmit = async e => {
   const username=clean($('user').value), password=$('pass').value;
   if(!/^[a-z0-9_]{3,20}$/.test(username)) return $('auth-note').textContent='Юзернейм: 3–20 символов, латиница, цифры и _.';
   $('auth-note').textContent='Входим…';
-  try {
-    const {data,error}=await sb.auth.signInWithPassword({email:authEmail(username),password});
-    if(error){$('auth-note').textContent='Ошибка входа: '+error.message;return;}
-    await finishAuth(data.user);
-  } catch(err) {
-    $('auth-note').textContent='Ошибка: '+(err?.message || String(err));
-  }
+  const {data,error}=await sb.auth.signInWithPassword({email:authEmail(username),password});
+  if(error){$('auth-note').textContent='Не удалось войти. Проверь юзернейм и пароль.';return;}
+  try{await finishAuth(data.user);}catch(err){$('auth-note').textContent=err.message;}
 };
 function makeRecoveryCode(){
   const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
