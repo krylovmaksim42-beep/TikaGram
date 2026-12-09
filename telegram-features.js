@@ -40,20 +40,19 @@
       return result;
     };
   }
-  const oldCloudSend=window.cloudSendText;
-  if(typeof oldCloudSend==='function'){
-    window.cloudSendText=async function(u,text){
-      if(!pendingReply)return oldCloudSend(u,text);
-      let cid=cloudConversations.get(u);
-      if(!cid){const {data,error}=await sb.rpc('create_direct_conversation',{peer_username:u});if(error)throw error;cid=data;cloudConversations.set(u,cid);}
-      const {data,error}=await sb.from('messages').insert({conversation_id:cid,sender_id:me.authId,body:{type:'text',text:String(text).slice(0,10000),replyTo:pendingReply.mid,replyText:pendingReply.text}}).select('id').single();
-      if(error)throw error;
-      const x=chats.get(u),last=x&&x.log.querySelector('.m.mine:last-of-type');
-      if(last)last.dataset.cloudId=data.id;
-      if(x)for(const t of x.log.querySelectorAll('[data-wait]')){t.textContent=t.textContent.replace('🕓','✓');delete t.dataset.wait;}
-      return data.id;
-    };
-  }
+  window.cloudSendText=async function(u,text){
+    const replyInfo=pendingReply;
+    let cid=cloudConversations.get(u);
+    if(!cid){const {data,error}=await sb.rpc('create_direct_conversation',{peer_username:u});if(error)throw error;cid=data;cloudConversations.set(u,cid);}
+    const body={type:'text',text:String(text).slice(0,10000)};
+    if(replyInfo){body.replyTo=replyInfo.mid;body.replyText=replyInfo.text;}
+    const {data,error}=await sb.from('messages').insert({conversation_id:cid,sender_id:me.authId,body}).select('id').single();
+    if(error)throw error;
+    const x=chats.get(u);
+    if(x){const nodes=x.log.querySelectorAll('.m.mine');const last=nodes[nodes.length-1];if(last)last.dataset.cloudId=data.id;
+      for(const t of x.log.querySelectorAll('[data-wait]')){t.textContent=t.textContent.replace('🕓','✓');delete t.dataset.wait;}}
+    return data.id;
+  };
   const oldMenu=window.openMsgMenu;
   if(typeof oldMenu==='function'){
     window.openMsgMenu=function(x,mid,mine){
