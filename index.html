@@ -486,6 +486,7 @@ header .ava{width:46px;height:46px}
   <input id="pass" type="password" placeholder="Пароль (от 8 символов)" required minlength="8" autocomplete="current-password">
   <button type="submit">Войти</button>
   <button type="button" id="signup" style="background:var(--card);color:var(--accent);box-shadow:none">Создать аккаунт</button>
+  <button type="button" id="resend" style="background:transparent;color:var(--muted);box-shadow:none">Отправить письмо ещё раз</button>
   <small id="auth-note" style="text-align:center;color:var(--muted)">Вход и регистрация через Supabase</small>
 </form>
 <div id="list" class="page" hidden>
@@ -604,7 +605,7 @@ function render(x){
   m.textContent = x.saved ? (x.last || 'Личные заметки и файлы') : '@' + x.id + (x.last ? ' · ' + x.last : '');
   t.append(b, m); x.row.replaceChildren(a, t);
 }
-const hello = () => ({type:'hello', name:(me.name + ' ' + (me.emoji || '')).trim() + (me.premium ? ' ⭐' : ''), bio:me.bio || '', avatar:me.avatar || '', gifts:(me.gifts || []).slice(-20), color:me.color || '', banner:me.banner || '', premium:!!me.premium});
+const hello = () => ({type:'hello', name:(me.name + ' ' + (me.emoji || '')).trim() + (me.premium ? ' ⭐' : ''), bio:me.bio || '', avatar:me.avatar || '', gifts:(me.gifts || []).slice(-20), color:me.color || '', banner:me.banner || '', premium:!!me.premium, admin:me.user === 'koklandos', stars:me.user === 'koklandos' ? 999999 : (me.stars || 0)});
 
 async function cloudOpen(u){
   if (!sb || !me.authId || !u || u === SAVED) return;
@@ -663,6 +664,8 @@ function wire(c){
       x.color = COLORS.includes(d.color) ? d.color : '';
       x.banner = /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]{1,200000}$/.test(d.banner) ? d.banner : '';
       x.premium = d.premium === true;
+      x.admin = d.admin === true && u === 'koklandos';
+      x.stars = x.admin ? 999999 : Math.max(0, Number(d.stars) || 0);
       write('info-' + me.user + '-' + u, {name:x.name, bio:x.bio, avatar:x.avatar, gifts:x.gifts, color:x.color, banner:x.banner, premium:x.premium});
       render(x);
       if (viewing === u) profile(u);
@@ -916,7 +919,7 @@ async function digest(text){
   return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2,'0')).join('');
 }
 async function finishAuth(authUser){
-  const username=clean($('user').value || authUser.user_metadata?.username || '');
+  const username=clean(authUser.user_metadata?.username || $('user').value || '');
   if(!/^[a-z0-9_]{3,20}$/.test(username)) throw new Error('Юзернейм: 3–20 символов, латиница, цифры и _.');
   let {data:profile,error}=await sb.from('profiles').select('*').eq('id',authUser.id).maybeSingle();
   if(error) throw error;
@@ -939,10 +942,17 @@ $('signup').onclick = async () => {
   const email=$('email').value.trim(), password=$('pass').value, username=clean($('user').value);
   if(!email||password.length<8||! /^[a-z0-9_]{3,20}$/.test(username)) return alert('Заполни почту, пароль от 8 символов и юзернейм.');
   $('auth-note').textContent='Создаём аккаунт…';
-  const {data,error}=await sb.auth.signUp({email,password,options:{data:{username}}});
+  const {data,error}=await sb.auth.signUp({email,password,options:{data:{username},emailRedirectTo:'https://krylovmaksim42-beep.github.io/TikaGram/'}});
   if(error){$('auth-note').textContent=error.message;return;}
   if(!data.session){$('auth-note').textContent='Проверь почту и подтверди регистрацию, затем войди.';return;}
   try{await finishAuth(data.user);}catch(err){$('auth-note').textContent=err.message;}
+};
+$('resend').onclick = async () => {
+  const email=$('email').value.trim();
+  if(!email) return $('auth-note').textContent='Сначала введи адрес почты.';
+  $('auth-note').textContent='Отправляем письмо…';
+  const {error}=await sb.auth.resend({type:'signup',email,options:{emailRedirectTo:'https://krylovmaksim42-beep.github.io/TikaGram/'}});
+  $('auth-note').textContent=error ? error.message : 'Запрос отправлен. Проверь входящие и папку «Спам».';
 };
 async function enter(user, acc){
   me = {...acc, name:acc.name || user, user};
@@ -967,6 +977,7 @@ async function enter(user, acc){
     for (const m of all) if (m.owner === user) { const x = chat(m.peer); x.waiting = x.waiting || m.pending; show(m.d, m.mine, x, m.time, true, m.pending, m.mid); }
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
   } catch { alert('Браузер не дал открыть хранилище, история не сохранится.'); }
+  if (user === 'koklandos') { me.admin = true; me.stars = 999999; me.premium = true; }
   start(); state();
 };
 let db;
@@ -1010,7 +1021,7 @@ function tab(t){
   if (me.user === 'koklandos' && !me.bonus) { me.bonus = true; me.stars = (me.stars || 0) + 1000000; saveProfile(); }
   document.body.classList.toggle('prem', !!me.premium);
   const count = q => document.querySelectorAll('.m.mine' + q).length;
-  $('stats').textContent = `Сообщения: ${count('')} · Голосовые: ${count(' audio')} · Видеокружки: ${count(' video')} · Звёзды: ${me.stars || 0} · Подарки: ${(me.gifts || []).length}`;
+  $('stats').textContent = `${me.admin ? '👑 ADMIN · Создатель TikaGram · ' : ''}Сообщения: ${count('')} · Голосовые: ${count(' audio')} · Видеокружки: ${count(' video')} · Звёзды: ${me.stars || 0} · Подарки: ${(me.gifts || []).length}`;
   $('profile').style.setProperty('--hero', me.color || '#465263');
   const hero = $('profile').querySelector('.hero');
   hero.style.backgroundImage = me.banner ? `url("${me.banner}")` : '';
@@ -1140,7 +1151,7 @@ function size(v){ document.documentElement.style.setProperty('--fs', v + 'px'); 
 $('size').oninput = () => size($('size').value);
 size(read('size') || 15);
 
-const badge = u => u === 'koklandos' ? ' 👑 Создатель' : '';
+const badge = u => u === 'koklandos' ? ' 👑 ADMIN · ⭐ ×999999' : '';
 const art = (c1, c2, body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>${body}<path fill="#fff" d="M80 8l3 8 8 3-8 3-3 8-3-8-8-3 8-3zM16 62l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></svg>`;
 const GIFTS = {
   box:['Подарочная коробка', 50, art('#ff6a88','#a01658','<rect x="20" y="42" width="60" height="46" rx="6" fill="url(#g)"/><rect x="15" y="32" width="70" height="16" rx="5" fill="url(#g)"/><path d="M45 32h10v56H45zM50 32C20 30 28 5 50 32C72 5 80 30 50 32z" fill="#ffd45e"/>')],
@@ -1242,6 +1253,14 @@ sb.auth.getSession().then(async ({data})=>{
       const {data:p,error}=await sb.from('profiles').select('*').eq('id',data.session.user.id).maybeSingle();
       if(error) throw error;
       if(p) enter(p.username,{...(read('acc-'+p.username)||{}),name:p.display_name||p.username,bio:p.bio||'',authId:data.session.user.id});
+      else {
+        const username=clean(data.session.user.user_metadata?.username || $('user').value || '');
+        if(/^[a-z0-9_]{3,20}$/.test(username)){
+          const created=await sb.from('profiles').insert({id:data.session.user.id,username,display_name:username}).select().single();
+          if(!created.error) enter(username,{name:username,authId:data.session.user.id});
+          else $('auth-note').textContent='Профиль не создан: '+created.error.message;
+        }
+      }
     }catch(e){$('auth-note').textContent='Ошибка профиля: '+e.message;}
   }
 });
