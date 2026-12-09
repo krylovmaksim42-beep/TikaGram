@@ -1286,12 +1286,30 @@ $('copyfile').onchange = async () => {
   $('copyfile').value = '';
 };
 
-// На каждом открытии требуем ручной вход на этом устройстве.
-sb.auth.signOut({scope:'local'}).then(({error})=>{
-  if(error) $('auth-note').textContent='Не удалось очистить прошлую сессию: '+error.message;
-});
+// Сохраняем вход на этом устройстве и восстанавливаем Supabase-сессию после перезагрузки.
 $('login').hidden = false;
 $('tabs').hidden = true;
+$('auth-note').textContent = 'Проверяем сохранённый вход…';
+(async()=>{
+  const {data,error}=await sb.auth.getSession();
+  if(error){
+    $('auth-note').textContent='Не удалось восстановить вход: '+error.message;
+    return;
+  }
+  if(data.session?.user){
+    try{
+      await finishAuth(data.session.user);
+    }catch(err){
+      $('auth-note').textContent='Не удалось открыть аккаунт: '+err.message;
+      $('login').hidden=false;
+      $('tabs').hidden=true;
+    }
+  }else{
+    $('auth-note').textContent='';
+    $('login').hidden=false;
+    $('tabs').hidden=true;
+  }
+})();
 $('add').onsubmit = e => {
   e.preventDefault();
   const u = clean($('friend').value);
