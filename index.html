@@ -1601,9 +1601,6 @@ $('auth-note').textContent = 'Проверяем сохранённый вход
     $('tabs').hidden=true;
   }
 })();
-$('home-saved').onclick=()=>open(SAVED);
-$('home-profile').onclick=()=>tab('profile');
-$('home-settings').onclick=()=>tab('settings');
 $('add').onsubmit = e => {
   e.preventDefault();
   const u = clean($('friend').value);
