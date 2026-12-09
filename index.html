@@ -481,9 +481,12 @@ header .ava{width:46px;height:46px}
 <body><canvas id="liquid-trail" aria-hidden="true"></canvas>
 <header><button id="back" hidden>←</button><div class="ava" id="ava">M</div><div id="head-info" style="flex:1;min-width:0;cursor:pointer"><b id="who">TikaGram</b><span id="status">не в сети</span></div></header>
 <form id="login">
-  <input id="user" placeholder="Юзернейм (латиница, цифры, _)" required pattern="[A-Za-z0-9_]{3,20}" autocapitalize="none" autocomplete="off">
-  <input id="pass" type="password" placeholder="Пароль (от 6 символов)" required minlength="6">
-  <button>Войти или создать аккаунт</button>
+  <input id="email" type="email" placeholder="Электронная почта" required autocomplete="email">
+  <input id="user" placeholder="Юзернейм (латиница, цифры, _)" required pattern="[A-Za-z0-9_]{3,20}" autocapitalize="none" autocomplete="username">
+  <input id="pass" type="password" placeholder="Пароль (от 8 символов)" required minlength="8" autocomplete="current-password">
+  <button type="submit">Войти</button>
+  <button type="button" id="signup" style="background:var(--card);color:var(--accent);box-shadow:none">Создать аккаунт</button>
+  <small id="auth-note" style="text-align:center;color:var(--muted)">Вход и регистрация через Supabase</small>
 </form>
 <div id="list" class="page" hidden>
   <form id="add"><input id="friend" placeholder="@юзернейм собеседника" autocapitalize="none" autocomplete="off"><button>Написать</button><button type="button" id="look" title="Профиль">👤</button><button type="button" id="invite" class="invite-btn" aria-label="Пригласить друзей" title="Пригласить друзей">+</button></form>
@@ -543,9 +546,14 @@ header .ava{width:46px;height:46px}
 </div>
 <div id="sheet" hidden></div>
 <nav id="tabs" hidden><button data-tab="list"><i>💬</i>Чаты</button><button data-tab="profile"><i>👤</i>Профиль</button><button data-tab="settings"><i>⚙️</i>Настройки</button></nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
+const SUPABASE_URL = 'https://hcvbibyuggadoydidqko.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_cYBr8aKucACXRWWc7uEMkw_-eHkF6fv';
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let cloudChannels = new Map(), cloudConversations = new Map();
 (()=>{const canvas=$('liquid-trail'),ctx=canvas.getContext('2d');if(!ctx)return;let w=0,h=0,raf=0;const dots=[];const resize=()=>{const d=Math.min(devicePixelRatio||1,2);w=innerWidth;h=innerHeight;canvas.width=w*d;canvas.height=h*d;ctx.setTransform(d,0,0,d,0,0);};resize();addEventListener('resize',resize,{passive:true});const add=(x,y,n=1)=>{for(let i=0;i<n;i++)dots.push({x:x+(Math.random()-.5)*12,y:y+(Math.random()-.5)*12,r:8+Math.random()*11,a:1});if(dots.length>36)dots.splice(0,dots.length-36);};addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||e.buttons)add(e.clientX,e.clientY);},{passive:true});addEventListener('pointerdown',e=>add(e.clientX,e.clientY,5),{passive:true});function draw(){ctx.clearRect(0,0,w,h);ctx.save();ctx.globalCompositeOperation='screen';ctx.filter='blur(8px)';for(let i=dots.length-1;i>=0;i--){const p=dots[i];p.a-=.035;if(p.a<=0){dots.splice(i,1);continue;}const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r*2.2);g.addColorStop(0,'rgba(125,190,255,'+(p.a*.25)+')');g.addColorStop(.5,'rgba(145,130,255,'+(p.a*.12)+')');g.addColorStop(1,'rgba(145,130,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,p.r*2.2,0,Math.PI*2);ctx.fill();}ctx.restore();raf=requestAnimationFrame(draw);}draw();document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);ctx.clearRect(0,0,w,h);}else draw();});})();
 const iconSvg=name=>({chat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l-2 2v-6a7.5 7.5 0 1 1 17-3.5Z"/></svg>',user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',settings:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19 15l2 1-2 4-2-1-2 1v2H9v-2l-2-1-2 1-2-4 2-1v-2l-2-1 2-4 2 1 2-1V6h6v2l2 1 2-1 2 4-2 1z"/></svg>',gift:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10h18v11H3zM2 6h20v4H2zM12 6v15"/></svg>',clip:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="m8 12.5 7.8-7.8a4 4 0 0 1 5.7 5.7L10 21.9a6 6 0 0 1-8.5-8.5L12 2.9"/></svg>',file:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM13 2v7h7"/></svg>',send:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>',mic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg>'})[name]||'';
 document.querySelectorAll('#tabs i').forEach((e,i)=>e.innerHTML=iconSvg(['chat','user','settings'][i]));$('gift').innerHTML=iconSvg('gift');$('clip').innerHTML=iconSvg('clip');$('act').innerHTML=iconSvg('mic');$('act').dataset.icon='mic';
@@ -598,6 +606,35 @@ function render(x){
 }
 const hello = () => ({type:'hello', name:(me.name + ' ' + (me.emoji || '')).trim() + (me.premium ? ' ⭐' : ''), bio:me.bio || '', avatar:me.avatar || '', gifts:(me.gifts || []).slice(-20), color:me.color || '', banner:me.banner || '', premium:!!me.premium});
 
+async function cloudOpen(u){
+  if (!sb || !me.authId || !u || u === SAVED) return;
+  try {
+    let cid = cloudConversations.get(u);
+    if (!cid) {
+      const {data,error}=await sb.rpc('create_direct_conversation',{peer_username:u});
+      if(error) throw error;
+      cid=data; cloudConversations.set(u,cid);
+    }
+    const x=chat(u);
+    const {data,error}=await sb.from('messages').select('id,sender_id,body,created_at').eq('conversation_id',cid).order('created_at',{ascending:true}).limit(150);
+    if(error) throw error;
+    for(const m of data||[]){
+      const mid='cloud-'+m.id;
+      if(x.log.querySelector('[data-mid="'+mid+'"]')) continue;
+      const mine=m.sender_id===me.authId, body=m.body||{};
+      if(body.type==='text') show({type:'text',text:String(body.text||''),mid},mine,x,new Date(m.created_at).getTime(),true,false,mid);
+    }
+    if(!cloudChannels.has(cid)){
+      const channel=sb.channel('messages-'+cid).on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'conversation_id=eq.'+cid},payload=>{
+        const m=payload.new;
+        if(m.sender_id===me.authId) return;
+        const body=m.body||{};
+        if(body.type==='text') { show({type:'text',text:String(body.text||''),mid:'cloud-'+m.id},false,x,new Date(m.created_at).getTime(),false,false,'cloud-'+m.id); ding(); }
+      }).subscribe();
+      cloudChannels.set(cid,channel);
+    }
+  } catch(e) { console.warn('Cloud chat:',e.message); }
+}
 function open(u){
   cur = u;
   for (const [k,c] of chats) c.log.hidden = k !== u;
@@ -606,6 +643,7 @@ function open(u){
   const name = u ? chats.get(u).name : 'TikaGram';
   $('who').textContent = name; face($('ava'), name, u && chats.get(u).avatar);
   if (u && u !== SAVED && !(chats.get(u).conn || {}).open) connect(u);
+  if (u && u !== SAVED) cloudOpen(u);
   state();
 }
 
@@ -766,8 +804,25 @@ function send(d, u = cur){
   const time = Date.now();
   const mid = time + '-' + Math.random().toString(36).slice(2,7);
   const payload = {...d, mid, time};
+  if (!localOnly && d.type === 'text' && me.authId) {
+    show(payload, true, x, time, false, true, mid);
+    cloudSendText(u, d.text).catch(e=>alert('Не удалось сохранить сообщение: '+e.message));
+    return true;
+  }
   if (online) x.conn.send(payload); else if (!localOnly) { x.waiting = true; connect(u); }
   show(payload, true, x, time, false, !online && !localOnly, mid); return true;
+}
+async function cloudSendText(u,text){
+  let cid=cloudConversations.get(u);
+  if(!cid){
+    const {data,error}=await sb.rpc('create_direct_conversation',{peer_username:u});
+    if(error) throw error;
+    cid=data; cloudConversations.set(u,cid);
+  }
+  const {error}=await sb.from('messages').insert({conversation_id:cid,sender_id:me.authId,body:{type:'text',text:String(text).slice(0,10000)}});
+  if(error) throw error;
+  const x=chats.get(u);
+  if(x) for(const t of x.log.querySelectorAll('[data-wait]')){t.textContent=t.textContent.replace('🕓','✓');delete t.dataset.wait;}
 }
 function flush(u, c){
   if (!db) return;
@@ -860,14 +915,34 @@ async function digest(text){
   const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2,'0')).join('');
 }
+async function finishAuth(authUser){
+  const username=clean($('user').value || authUser.user_metadata?.username || '');
+  if(!/^[a-z0-9_]{3,20}$/.test(username)) throw new Error('Юзернейм: 3–20 символов, латиница, цифры и _.');
+  let {data:profile,error}=await sb.from('profiles').select('*').eq('id',authUser.id).maybeSingle();
+  if(error) throw error;
+  if(!profile){
+    const result=await sb.from('profiles').insert({id:authUser.id,username,display_name:username}).select().single();
+    if(result.error) throw result.error;
+    profile=result.data;
+  }
+  const acc=read('acc-'+profile.username)||{};
+  enter(profile.username,{...acc,name:profile.display_name||profile.username,bio:profile.bio||'',authId:authUser.id});
+}
 $('login').onsubmit = async e => {
   e.preventDefault();
-  const user = clean($('user').value);
-  const hash = await digest(user + ':' + $('pass').value);
-  let acc = read('acc-' + user);
-  if (acc && acc.hash !== hash) return alert('Неверный пароль.');
-  if (!acc) { acc = {name:user, hash}; write('acc-' + user, acc); }
-  enter(user, acc);
+  $('auth-note').textContent='Входим…';
+  const {data,error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('pass').value});
+  if(error){$('auth-note').textContent=error.message;return;}
+  try{await finishAuth(data.user);}catch(err){$('auth-note').textContent=err.message;}
+};
+$('signup').onclick = async () => {
+  const email=$('email').value.trim(), password=$('pass').value, username=clean($('user').value);
+  if(!email||password.length<8||! /^[a-z0-9_]{3,20}$/.test(username)) return alert('Заполни почту, пароль от 8 символов и юзернейм.');
+  $('auth-note').textContent='Создаём аккаунт…';
+  const {data,error}=await sb.auth.signUp({email,password,options:{data:{username}}});
+  if(error){$('auth-note').textContent=error.message;return;}
+  if(!data.session){$('auth-note').textContent='Проверь почту и подтверди регистрацию, затем войди.';return;}
+  try{await finishAuth(data.user);}catch(err){$('auth-note').textContent=err.message;}
 };
 async function enter(user, acc){
   me = {...acc, name:acc.name || user, user};
@@ -1160,12 +1235,16 @@ $('copyfile').onchange = async () => {
   $('copyfile').value = '';
 };
 
-// автовход
-const last = read('profile');
-if (last && last.auto && read('acc-' + last.user)) {
-  $('login').hidden = true; $('tabs').hidden = false;
-  enter(last.user, read('acc-' + last.user));
-}
+// Восстанавливаем только подтверждённую сессию Supabase.
+sb.auth.getSession().then(async ({data})=>{
+  if(data.session?.user){
+    try{
+      const {data:p,error}=await sb.from('profiles').select('*').eq('id',data.session.user.id).maybeSingle();
+      if(error) throw error;
+      if(p) enter(p.username,{...(read('acc-'+p.username)||{}),name:p.display_name||p.username,bio:p.bio||'',authId:data.session.user.id});
+    }catch(e){$('auth-note').textContent='Ошибка профиля: '+e.message;}
+  }
+});
 $('add').onsubmit = e => {
   e.preventDefault();
   const u = clean($('friend').value);
