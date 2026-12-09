@@ -485,6 +485,7 @@ header .ava{width:46px;height:46px}
   <input id="pass" type="password" placeholder="Пароль или код восстановления" required minlength="8" autocomplete="current-password">
   <button type="submit">Войти</button>
   <button type="button" id="signup" style="background:var(--card);color:var(--accent);box-shadow:none">Создать аккаунт</button>
+  <button type="button" id="forgot" style="background:transparent;color:var(--muted);box-shadow:none">Забыли пароль?</button>
   <small id="auth-note" style="text-align:center;color:var(--muted)">Вход по юзернейму и паролю</small>
 </form>
 <div id="list" class="page" hidden>
@@ -516,6 +517,7 @@ header .ava{width:46px;height:46px}
   <details><summary>Приватность и безопасность</summary><div class="card">
     <label>Автоматический вход при открытии <input id="autoLogin" type="checkbox"></label>
     <button id="changePass">Сменить пароль аккаунта</button>
+    <button id="allDevices">Завершить сеансы на всех устройствах</button>
   </div></details>
   <details><summary>Данные и хранилище</summary><div class="card">
     <div class="info-row"><span>Занято в памяти браузера</span><b id="storageInfo">подсчёт…</b></div>
@@ -603,7 +605,7 @@ function render(x){
   m.textContent = x.saved ? (x.last || 'Личные заметки и файлы') : '@' + x.id + (x.last ? ' · ' + x.last : '');
   t.append(b, m); x.row.replaceChildren(a, t);
 }
-const hello = () => ({type:'hello', name:(me.name + ' ' + (me.emoji || '')).trim() + (me.premium ? ' ⭐' : ''), bio:me.bio || '', avatar:me.avatar || '', gifts:(me.gifts || []).slice(-20), color:me.color || '', banner:me.banner || '', premium:!!me.premium, admin:me.user === 'koklandos', stars:me.user === 'koklandos' ? 999999 : (me.stars || 0)});
+const hello = () => ({type:'hello', name:(me.name + ' ' + (me.emoji || '')).trim() + (me.premium ? ' ⭐' : ''), bio:me.bio || '', avatar:me.avatar || '', gifts:(me.gifts || []).slice(-20), color:me.color || '', banner:me.banner || '', premium:!!me.premium, admin:me.user === 'tikafor', stars:me.user === 'koklandos' ? 999999 : (me.stars || 0)});
 
 async function cloudOpen(u){
   if (!sb || !me.authId || !u || u === SAVED) return;
@@ -662,7 +664,7 @@ function wire(c){
       x.color = COLORS.includes(d.color) ? d.color : '';
       x.banner = /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]{1,200000}$/.test(d.banner) ? d.banner : '';
       x.premium = d.premium === true;
-      x.admin = d.admin === true && u === 'koklandos';
+      x.admin = d.admin === true && u === 'tikafor';
       x.stars = x.admin ? 999999 : Math.max(0, Number(d.stars) || 0);
       write('info-' + me.user + '-' + u, {name:x.name, bio:x.bio, avatar:x.avatar, gifts:x.gifts, color:x.color, banner:x.banner, premium:x.premium});
       render(x);
@@ -943,26 +945,46 @@ $('login').onsubmit = async e => {
 };
 function makeRecoveryCode(){
   const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  const bytes=new Uint8Array(24);
+  const bytes=new Uint8Array(6);
   crypto.getRandomValues(bytes);
   return Array.from(bytes,b=>alphabet[b%alphabet.length]).join('');
 }
 $('signup').onclick = async () => {
-  const username=clean($('user').value);
+  const username=clean($('user').value), password=$('pass').value;
   if(!/^[a-z0-9_]{3,20}$/.test(username)) return alert('Введи юзернейм: 3–20 символов, латиница, цифры и _.');
+  if(password.length<8) return alert('Придумай пароль минимум из 8 символов.');
   $('auth-note').textContent='Проверяем юзернейм…';
   const {data:existing,error:checkError}=await sb.from('profiles').select('id').eq('username',username).maybeSingle();
   if(checkError){$('auth-note').textContent='Не удалось проверить юзернейм: '+checkError.message;return;}
-  if(existing){$('auth-note').textContent='Этот юзернейм уже занят. Попробуй войти в существующий аккаунт или выбери другой.';return;}
+  if(existing){$('auth-note').textContent='Этот юзернейм уже занят. Попробуй войти или выбери другой.';return;}
   const recoveryCode=makeRecoveryCode();
   $('auth-note').textContent='Создаём аккаунт…';
-  const {data,error}=await sb.auth.signUp({email:authEmail(username),password:recoveryCode,options:{data:{username}}});
-  if(error){$('auth-note').textContent=error.message.includes('already')?'Этот юзернейм уже зарегистрирован. Попробуй войти или выбери другой.':'Ошибка регистрации: '+error.message;return;}
-  if(!data.session){$('auth-note').textContent='Supabase всё ещё требует подтверждение email. Отключи Confirm email и попробуй снова.';return;}
-  $('pass').value=recoveryCode;
-  alert('АККАУНТ СОЗДАН!\\n\\nТВОЙ КОД ВОССТАНОВЛЕНИЯ:\\n\\n'+recoveryCode+'\\n\\nСДЕЛАЙ СКРИНШОТ ЭТОГО ЭКРАНА И СОХРАНИ ЕГО В НАДЁЖНОМ МЕСТЕ.\\n\\nЭтот код — также твой пароль для входа. Никому его не отправляй.');
+  const {data,error}=await sb.auth.signUp({email:authEmail(username),password,options:{data:{username}}});
+  if(error){$('auth-note').textContent=error.message.includes('already')?'Этот юзернейм уже зарегистрирован.':'Ошибка регистрации: '+error.message;return;}
+  if(!data.session){$('auth-note').textContent='Отключи Confirm email в Supabase, затем повтори регистрацию.';return;}
+  alert('АККАУНТ СОЗДАН!\\n\\nТВОЙ КОД ВОССТАНОВЛЕНИЯ: '+recoveryCode+'\\n\\nСДЕЛАЙ СКРИНШОТ И СОХРАНИ КОД.\\n\\nВажно: восстановление по этому коду пока не подключено на сервере. Не считай его рабочим способом сброса пароля, пока мы не настроим защищённую функцию восстановления.');
   try{await finishAuth(data.user);}catch(err){$('auth-note').textContent='Профиль не завершён: '+err.message;}
 };
+$('forgot').onclick = () => {
+  const code=prompt('Введи шестизначный код восстановления:');
+  if(code===null) return;
+  alert('Восстановление по коду ещё не подключено на сервере. Не вводи сюда пароль или другие секреты. Сначала нужно настроить защищённую функцию Supabase.');
+};
+$('changePass').onclick = async () => {
+  const password=prompt('Введи новый пароль (минимум 8 символов):');
+  if(password===null) return;
+  if(password.length<8) return alert('Пароль должен содержать минимум 8 символов.');
+  const {error}=await sb.auth.updateUser({password});
+  if(error) return alert('Не удалось сменить пароль: '+error.message);
+  alert('Пароль изменён.');
+};
+$('allDevices').onclick = async () => {
+  if(!confirm('Завершить сеансы TikaGram на всех устройствах? После этого потребуется войти заново.')) return;
+  const {error}=await sb.auth.signOut({scope:'global'});
+  if(error) return alert('Не удалось завершить сеансы: '+error.message);
+  location.reload();
+};
+
 async function enter(user, acc){
   me = {...acc, name:acc.name || user, user};
   write('profile', {user, auto:$('autoLogin').checked});
@@ -986,7 +1008,7 @@ async function enter(user, acc){
     for (const m of all) if (m.owner === user) { const x = chat(m.peer); x.waiting = x.waiting || m.pending; show(m.d, m.mine, x, m.time, true, m.pending, m.mid); }
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
   } catch { alert('Браузер не дал открыть хранилище, история не сохранится.'); }
-  if (user === 'koklandos') { me.admin = true; me.stars = 999999; me.premium = true; }
+  if (user === 'tikafor') { me.admin = true; me.stars = 999999; me.premium = true; }
   start(); state();
 };
 let db;
@@ -1027,7 +1049,7 @@ function tab(t){
   $('myuser').textContent = (me.phone ? me.phone + ' • ' : '') + '@' + me.user;
   $('title').textContent = (me.name || '') + ' ' + (me.emoji || '') + (me.premium ? ' ⭐' : '');
   $('title').textContent += badge(me.user);
-  if (me.user === 'koklandos' && !me.bonus) { me.bonus = true; me.stars = (me.stars || 0) + 1000000; saveProfile(); }
+  if (me.user === 'tikafor' && !me.bonus) { me.bonus = true; me.stars = (me.stars || 0) + 1000000; saveProfile(); }
   document.body.classList.toggle('prem', !!me.premium);
   const count = q => document.querySelectorAll('.m.mine' + q).length;
   $('stats').textContent = `${me.admin ? '👑 ADMIN · Создатель TikaGram · ' : ''}Сообщения: ${count('')} · Голосовые: ${count(' audio')} · Видеокружки: ${count(' video')} · Звёзды: ${me.stars || 0} · Подарки: ${(me.gifts || []).length}`;
@@ -1160,7 +1182,7 @@ function size(v){ document.documentElement.style.setProperty('--fs', v + 'px'); 
 $('size').oninput = () => size($('size').value);
 size(read('size') || 15);
 
-const badge = u => u === 'koklandos' ? ' 👑 Создатель · ⭐ ×999999' : '';
+const badge = u => u === 'tikafor' ? ' 👑 Создатель · ⭐ ×999999' : '';
 const art = (c1, c2, body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>${body}<path fill="#fff" d="M80 8l3 8 8 3-8 3-3 8-3-8-8-3 8-3zM16 62l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></svg>`;
 const GIFTS = {
   box:['Подарочная коробка', 50, art('#ff6a88','#a01658','<rect x="20" y="42" width="60" height="46" rx="6" fill="url(#g)"/><rect x="15" y="32" width="70" height="16" rx="5" fill="url(#g)"/><path d="M45 32h10v56H45zM50 32C20 30 28 5 50 32C72 5 80 30 50 32z" fill="#ffd45e"/>')],
