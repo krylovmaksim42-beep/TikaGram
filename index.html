@@ -954,9 +954,9 @@ $('signup').onclick = async () => {
   if(!/^[a-z0-9_]{3,20}$/.test(username)) return alert('Введи юзернейм: 3–20 символов, латиница, цифры и _.');
   if(password.length<8) return alert('Придумай пароль минимум из 8 символов.');
   $('auth-note').textContent='Проверяем юзернейм…';
-  const {data:existing,error:checkError}=await sb.from('profiles').select('id').eq('username',username).maybeSingle();
-  if(checkError){$('auth-note').textContent='Не удалось проверить юзернейм: '+checkError.message;return;}
-  if(existing){$('auth-note').textContent='Этот юзернейм уже занят. Попробуй войти или выбери другой.';return;}
+  const {data:available,error:checkError}=await sb.rpc('is_username_available',{candidate_username:username});
+  if(checkError){$('auth-note').textContent='Нужно обновить SQL в Supabase: '+checkError.message;return;}
+  if(!available){$('auth-note').textContent='Этот юзернейм уже занят. Попробуй войти или выбери другой.';return;}
   const recoveryCode=makeRecoveryCode();
   $('auth-note').textContent='Создаём аккаунт…';
   const {data,error}=await sb.auth.signUp({email:authEmail(username),password,options:{data:{username}}});
