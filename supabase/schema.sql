@@ -133,6 +133,25 @@ exception when undefined_object then
 end $$;
 
 
+-- Public registration helper: reveals only whether a username is available.
+create or replace function public.is_username_available(candidate_username text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select
+    lower(trim(candidate_username)) ~ '^[a-z0-9_]{3,20}$'
+    and not exists (
+      select 1 from public.profiles p
+      where p.username = lower(trim(candidate_username))
+    );
+$$;
+
+revoke all on function public.is_username_available(text) from public;
+grant execute on function public.is_username_available(text) to anon, authenticated;
+
 -- Create a private one-to-one conversation by username.
 -- Both participants are added atomically; users cannot add arbitrary members
 -- to conversations they do not own.
