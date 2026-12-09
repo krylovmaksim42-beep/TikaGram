@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>MaxOrgam</title>
+<title>TikaGram</title>
 <style>
 :root{
   color-scheme:light;
@@ -95,7 +95,7 @@ header b{display:block;font-size:16.5px;font-weight:750;letter-spacing:-.2px;tra
   animation:popIn .55s var(--spring);
 }
 #login:before{
-  content:"MaxOrgam";font-size:32px;font-weight:800;letter-spacing:-1px;text-align:center;margin-bottom:4px;
+  content:"TikaGram";font-size:32px;font-weight:800;letter-spacing:-1px;text-align:center;margin-bottom:4px;
   background:linear-gradient(135deg,var(--accent),#9b59b6,var(--accent));background-size:200% auto;
   -webkit-background-clip:text;-webkit-text-fill-color:transparent;
   animation:flow 4s linear infinite;
@@ -437,7 +437,7 @@ details .card{margin-top:8px}
 </style>
 </head>
 <body>
-<header><button id="back" hidden>←</button><div class="ava" id="ava">M</div><div id="head-info" style="flex:1;min-width:0;cursor:pointer"><b id="who">MaxOrgam</b><span id="status">не в сети</span></div></header>
+<header><button id="back" hidden>←</button><div class="ava" id="ava">M</div><div id="head-info" style="flex:1;min-width:0;cursor:pointer"><b id="who">TikaGram</b><span id="status">не в сети</span></div></header>
 <form id="login">
   <input id="name" placeholder="Имя (для нового аккаунта)" maxlength="30">
   <input id="user" placeholder="Юзернейм (латиница, цифры, _)" required pattern="[A-Za-z0-9_]{3,20}" autocapitalize="none" autocomplete="off">
@@ -464,7 +464,7 @@ details .card{margin-top:8px}
       <label>Размер текста <input id="size" type="range" min="13" max="24" style="width:140px"></label>
     </div>
   </details>
-  <details><summary>⭐ MaxOrgam Premium</summary><div class="card"><span id="perks" style="padding:12px 0;opacity:.85">Значок ⭐, живая шапка профиля, 3 особые темы, кружки до 3 минут, фото в высоком качестве.</span><input id="promo" placeholder="Кодовое слово" autocomplete="off" autocapitalize="none"><button id="activate">Активировать</button></div></details>
+  <details><summary>⭐ TikaGram Premium</summary><div class="card"><span id="perks" style="padding:12px 0;opacity:.85">Значок ⭐, живая шапка профиля, 3 особые темы, кружки до 3 минут, фото в высоком качестве.</span><input id="promo" placeholder="Кодовое слово" autocomplete="off" autocapitalize="none"><button id="activate">Активировать</button></div></details>
   <details><summary>💬 Чаты, звук и уведомления</summary><div class="card">
     <label>Звук новых сообщений <input id="sound" type="checkbox"></label>
     <label>Отправка по клавише Enter <input id="enterSend" type="checkbox"></label>
@@ -481,7 +481,7 @@ details .card{margin-top:8px}
     <button id="restore">📤 Восстановить профиль из копии</button><input id="copyfile" type="file" accept=".json,application/json" hidden>
     <button id="wipe" style="color:var(--danger)">🗑 Очистить всю историю сообщений</button>
   </div></details>
-  <details><summary>ℹ️ О приложении MaxOrgam</summary><div class="card">
+  <details><summary>ℹ️ О приложении TikaGram</summary><div class="card">
     <div class="info-row"><span>Версия клиента</span><b>2.5 Motion Glass</b></div>
     <div class="info-row"><span>Сеть и передача данных</span><b>P2P WebRTC (PeerJS)</b></div>
     <div class="info-row"><span>Шифрование канала</span><b>DTLS / SRTP End-to-End</b></div>
@@ -493,7 +493,7 @@ details .card{margin-top:8px}
   <div id="over" hidden>
     <div id="ring"><video id="live" muted playsinline autoplay></video></div>
     <span id="timer"></span>
-    <div class="btns"><button type="button" id="cancel">✕ Отмена</button><button type="button" id="flip">🔄 Камера</button><button type="button" id="flash">⚡ Вспышка</button></div>
+    <div class="btns"><button type="button" id="cancel">✕ Отмена</button><button type="button" id="sendCircle" style="background:var(--accent);color:#fff">➤ Отправить</button><button type="button" id="flip">🔄 Камера</button><button type="button" id="flash">⚡ Вспышка</button></div>
   </div>
   <form id="bar">
     <button type="button" id="gift" aria-label="Подарок">🎁</button><button type="button" id="clip" aria-label="Фото">📎</button><input id="photo" type="file" accept="image/*" hidden>
@@ -553,7 +553,7 @@ function open(u){
   for (const [k,c] of chats) c.log.hidden = k !== u;
   $('chat').hidden = $('back').hidden = !u; $('tabs').hidden = !!u;
   tab(u ? '' : 'list');
-  const name = u ? chats.get(u).name : 'MaxOrgam';
+  const name = u ? chats.get(u).name : 'TikaGram';
   $('who').textContent = name; face($('ava'), name, u && chats.get(u).avatar);
   if (u && !(chats.get(u).conn || {}).open) connect(u);
   state();
@@ -971,7 +971,7 @@ $('activate').onclick = () => {
   saveProfile(); tab('settings'); alert('⭐ Premium активирован!');
 };
 $('share').onclick = async () => {
-  const text = 'Напиши мне в MaxOrgam: @' + me.user + ' ' + location.href;
+  const text = 'Напиши мне в TikaGram: @' + me.user + ' ' + location.href;
   try {
     if (navigator.share) await navigator.share({text});
     else { await navigator.clipboard.writeText(text); alert('Скопировано.'); }
@@ -1025,7 +1025,7 @@ function profile(u){
   hero.style.setProperty('--hero', x.color || '#465263');
   if (x.banner) hero.style.backgroundImage = `url("${x.banner}")`;
   hero.append(a, el('h2', x.name + badge(u)), el('div', x.conn && x.conn.open ? 'в сети' : 'не в сети'));
-  sheet(hero, el('b', '@' + u), el('div', x.bio), el('div', x.premium ? '⭐ MaxOrgam Premium' : ''), el('div', 'Подарки: ' + (x.gifts || []).length), g, write_);
+  sheet(hero, el('b', '@' + u), el('div', x.bio), el('div', x.premium ? '⭐ TikaGram Premium' : ''), el('div', 'Подарки: ' + (x.gifts || []).length), g, write_);
   $('sheet').className = 'full';
   if (!(x.conn && x.conn.open)) connect(u);
 }
@@ -1139,6 +1139,7 @@ $('text').oninput = () => {
   if ($('sendTyping').checked && c && c.open && Date.now() - typed > 1500) { typed = Date.now(); c.send({type:'typing'}); }
 };
 $('cancel').onclick = () => { locked = holding = false; if (rec) { rec.cancelled = true; rec.stop(); } };
+$('sendCircle').onclick = () => { locked = holding = false; if (rec) { rec.cancelled = false; rec.stop(); } };
 $('flash').onclick = () => {
   if (facing === 'user') return $('over').classList.toggle('flash');
   torch = !torch;
@@ -1195,14 +1196,14 @@ function saveProfile(){
 act.oncontextmenu = e => e.preventDefault();
 act.onpointerdown = e => {
   e.preventDefault();
-  if (locked) { locked = holding = false; if (rec) rec.stop(); return; }
+  if (locked || rec) { locked = holding = false; if (rec) { rec.cancelled = false; rec.stop(); } return; }
   if ($('text').value.trim()) return $('bar').requestSubmit();
-  act.setPointerCapture(e.pointerId);
+  try { act.setPointerCapture(e.pointerId); } catch {}
   x0 = e.clientX; y0 = e.clientY;
-  hold = setTimeout(() => { hold = null; holding = true; record(mode, act); }, 300);
+  hold = setTimeout(() => { hold = null; holding = true; record(mode, act); }, 250);
 };
 act.onpointermove = e => {
-  if (holding && !locked && e.clientY - y0 < -70) { locked = true; act.textContent = '➤'; }
+  if (holding && !locked && e.clientY - y0 < -60) { locked = true; act.textContent = '➤'; }
 };
 function release(cancel){
   if (locked) return;
