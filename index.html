@@ -184,6 +184,7 @@ header b{display:block;font-size:16.5px;font-weight:750;letter-spacing:-.2px;tra
   transform-origin:bottom right;
   animation:msgInRight .36s var(--spring);
 }
+.reaction-chip{display:inline-flex;align-items:center;margin-top:5px;padding:3px 9px;border-radius:14px;background:color-mix(in srgb,var(--accent) 15%,var(--card));font-size:13px;cursor:pointer;user-select:none}
 .m.deleting{
   opacity:0!important;transform:scale(.5) translateY(-10px)!important;
   max-height:0!important;padding-top:0!important;padding-bottom:0!important;margin:0!important;overflow:hidden;
@@ -737,6 +738,10 @@ function wire(c){
       if (cur === u) { $('who').textContent = x.name; face($('ava'), x.name, x.avatar); }
     } else if (d.type === 'typing') {
       if (cur === u) { status('печатает…', true); clearTimeout(x.t); x.t = setTimeout(state, 2000); }
+    } else if (d.type === 'reaction' && d.mid && typeof d.emoji === 'string') {
+      const map=readReactions();if(d.emoji)map[d.mid]=d.emoji;else delete map[d.mid];
+      try{localStorage.setItem(reactionStoreKey(),JSON.stringify(map));}catch{}
+      paintReaction(x,d.mid);
     } else if (d.type === 'del' && d.mid) {
       removeMsgDom(x, d.mid);
       removeMsgDb(d.mid);
@@ -793,6 +798,21 @@ function closeSheet(){
   s.classList.add('closing');
   setTimeout(() => { s.hidden = true; s.classList.remove('closing'); viewing = null; }, 220);
 }
+const reactionStoreKey = () => 'tg-reactions-' + me.user;
+function readReactions(){try{return JSON.parse(localStorage.getItem(reactionStoreKey())||'{}')||{};}catch{return {};}}
+function paintReaction(x,mid){
+  const box=x.log.querySelector('[data-mid="'+CSS.escape(mid)+'"]');if(!box)return;
+  const old=box.querySelector('.reaction-chip');if(old)old.remove();
+  const emoji=readReactions()[mid];if(!emoji)return;
+  const chip=el('span',emoji+' Реакция','reaction-chip');
+  chip.onclick=e=>{e.stopPropagation();setReaction(x,mid,emoji);};box.append(chip);
+}
+function setReaction(x,mid,emoji,remote=false){
+  const map=readReactions();if(map[mid]===emoji)delete map[mid];else map[mid]=emoji;
+  try{localStorage.setItem(reactionStoreKey(),JSON.stringify(map));}catch{}
+  paintReaction(x,mid);
+  if(!remote&&x.conn&&x.conn.open)x.conn.send({type:'reaction',mid,emoji:map[mid]||''});
+}
 function openMsgMenu(x, mid, mine){
   if (!mid) return;
   const delMe = el('button', '🗑 Удалить у себя');
@@ -802,7 +822,12 @@ function openMsgMenu(x, mid, mine){
     removeMsgDb(mid);
     closeSheet();
   };
-  const parts = [el('h3', 'Действия с сообщением'), delMe];
+  const reactions=el('div','','reaction-picker');
+  for(const emoji of ['❤️','👍','😂','🔥','😮','👎']){
+    const b=el('button',emoji);b.style.cssText='font-size:23px;padding:9px;background:var(--card);border-radius:16px';
+    b.onclick=()=>{setReaction(x,mid,emoji);closeSheet();};reactions.append(b);
+  }
+  const parts = [el('h3', 'Действия с сообщением'), el('b','Быстрая реакция'), reactions, delMe];
   if (mine) {
     const delAll = el('button', '💥 Удалить у всех');
     delAll.style.cssText = 'width:100%;padding:14px;border-radius:20px;background:var(--danger);color:#fff;font-weight:700';
@@ -850,6 +875,7 @@ function show(d, mine, x, time = Date.now(), old = false, pending = false, mid =
   t.textContent = new Date(time).toLocaleTimeString('ru', {hour:'2-digit', minute:'2-digit'}) + (mine ? (pending ? ' 🕓' : ' ✓') : '');
   if (pending) t.dataset.wait = 1;
   box.append(t);
+  paintReaction(x,mid);
 
   box.onclick = () => openMsgMenu(x, mid, mine);
 
