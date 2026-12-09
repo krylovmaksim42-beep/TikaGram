@@ -542,6 +542,30 @@ button:active{transform:scale(.965)}
 @keyframes recordBeat{0%,100%{transform:scale(1)}50%{transform:scale(1.075)}}
 @keyframes lockedFloat{0%,100%{transform:translateY(0) scale(1.03)}50%{transform:translateY(-4px) scale(1.09)}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+/* TikaGram: живые обои и мягкое неоновое свечение */
+body{position:relative;isolation:isolate}
+body:before,body:after{content:"";position:fixed;z-index:-1;pointer-events:none;border-radius:50%;filter:blur(58px);opacity:.42;will-change:transform}
+body:before{width:65vw;height:65vw;left:-24vw;top:8vh;background:radial-gradient(circle at 35% 35%,#62b6ff 0,rgba(98,182,255,.55) 28%,transparent 70%);animation:wallpaperFloat 19s ease-in-out infinite alternate}
+body:after{width:70vw;height:70vw;right:-28vw;bottom:2vh;background:radial-gradient(circle at 45% 45%,#b28aff 0,rgba(178,138,255,.48) 30%,transparent 70%);animation:wallpaperFloat 23s ease-in-out infinite alternate-reverse}
+@keyframes wallpaperFloat{0%{transform:translate3d(0,0,0) scale(.92)}100%{transform:translate3d(8vw,-5vh,0) scale(1.13)}}
+.log{background-color:transparent;background-image:
+ radial-gradient(ellipse at 12% 8%,color-mix(in srgb,#58b9ff 17%,transparent),transparent 48%),
+ radial-gradient(ellipse at 88% 28%,color-mix(in srgb,#a879ff 16%,transparent),transparent 46%),
+ radial-gradient(ellipse at 52% 100%,color-mix(in srgb,#36d6bd 10%,transparent),transparent 50%),
+ linear-gradient(145deg,color-mix(in srgb,var(--bg) 84%,#8bcaff 16%),color-mix(in srgb,var(--bg) 90%,#b89aff 10%));background-attachment:local}
+button:not(:disabled){box-shadow:0 5px 16px color-mix(in srgb,var(--accent) 15%,transparent)}
+button:not(:disabled):hover{box-shadow:0 8px 24px color-mix(in srgb,var(--accent) 34%,transparent),0 0 0 1px color-mix(in srgb,var(--accent) 20%,transparent)}
+#tabs button,.icon-btn,.reaction-picker button{box-shadow:0 0 15px color-mix(in srgb,var(--accent) 18%,transparent)}
+#act{box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 10%,transparent),0 8px 26px color-mix(in srgb,var(--accent) 38%,transparent)}
+.m{backdrop-filter:blur(20px) saturate(145%);-webkit-backdrop-filter:blur(20px) saturate(145%)}
+.m.mine{box-shadow:0 7px 22px color-mix(in srgb,var(--accent) 20%,transparent)}
+.media-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+.media-save{border-radius:14px;padding:7px 12px;background:color-mix(in srgb,var(--accent) 16%,var(--card-solid));color:var(--fg);font-size:12px;font-weight:700;box-shadow:0 3px 12px color-mix(in srgb,var(--accent) 18%,transparent)}
+.media-save:active{transform:scale(.94)}
+@media(prefers-reduced-motion:reduce){body:before,body:after,.page>*{animation:none!important}button,.m{transition:none!important}}
+@media(max-width:600px){body:before,body:after{filter:blur(48px);opacity:.32}.log{background-attachment:scroll}.media-save{min-height:36px}}
+
 </style>
 </head>
 <body><canvas id="liquid-trail" aria-hidden="true"></canvas>
@@ -842,6 +866,22 @@ function openMsgMenu(x, mid, mine){
   sheet(...parts);
 }
 
+function addMediaSave(box,blob,name,mime){
+  const file=new File([blob],String(name||'media').slice(0,120),{type:mime||blob.type||'application/octet-stream'});
+  const row=document.createElement('div');row.className='media-actions';
+  const btn=document.createElement('button');btn.type='button';btn.className='media-save';btn.textContent='↓ Сохранить / поделиться';
+  btn.onclick=async e=>{
+    e.stopPropagation();
+    try{
+      if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){
+        await navigator.share({files:[file],title:file.name});
+      }else{
+        const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=file.name;a.rel='noopener';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+      }
+    }catch(err){if(err.name!=='AbortError')alert('Не удалось открыть сохранение. Попробуйте открыть файл и сохранить через меню браузера.');}
+  };
+  row.append(btn);box.append(row);
+}
 function show(d, mine, x, time = Date.now(), old = false, pending = false, mid = null){
   mid = mid || d.mid || (time + '-' + Math.random().toString(36).slice(2,7));
   if (!old) remember(d, mine, x.id, time, pending, mid);
@@ -855,12 +895,13 @@ function show(d, mine, x, time = Date.now(), old = false, pending = false, mid =
     const a=document.createElement('a');a.className='location-card';a.href='https://maps.google.com/?q='+encodeURIComponent(d.lat+','+d.lon);a.target='_blank';a.rel='noopener noreferrer';
     const b=document.createElement('b');b.textContent='Геопозиция';const small=document.createElement('div');small.textContent=Number(d.lat).toFixed(5)+', '+Number(d.lon).toFixed(5)+(d.accuracy?' · точность '+Math.round(d.accuracy)+' м':'');a.append(b,small);box.append(a);
   } else if (d.type === 'file') {
-    if(!d.buf)return;const a=document.createElement('a');a.className='file-bubble';a.href=URL.createObjectURL(new Blob([d.buf],{type:d.mime||'application/octet-stream'}));a.download=String(d.name||'file').slice(0,120);a.rel='noopener';
-    const b=document.createElement('b');b.textContent=a.download+' · '+(d.size?(d.size/1048576).toFixed(2)+' МБ':'файл');a.append(b);box.append(a);
+    if(!d.buf)return;const blob=new Blob([d.buf],{type:d.mime||'application/octet-stream'});const a=document.createElement('a');a.className='file-bubble';a.href=URL.createObjectURL(blob);a.download=String(d.name||'file').slice(0,120);a.rel='noopener';
+    const b=document.createElement('b');b.textContent=a.download+' · '+(d.size?(d.size/1048576).toFixed(2)+' МБ':'файл');a.append(b);box.append(a);addMediaSave(box,blob,a.download,d.mime);
   } else {
     if (!d.buf || !['audio','video','img'].includes(d.type)) return;
     const el = document.createElement(d.type);
-    el.src = URL.createObjectURL(new Blob([d.buf], {type:d.mime || 'application/octet-stream'}));
+    const mediaBlob = new Blob([d.buf], {type:d.mime || 'application/octet-stream'});
+    el.src = URL.createObjectURL(mediaBlob);
     el.playsInline = true;
     if (d.type === 'audio') el.controls = true;
     else if (d.type === 'img') el.alt = 'Фото';
@@ -870,6 +911,10 @@ function show(d, mine, x, time = Date.now(), old = false, pending = false, mid =
       el.onended = () => el.classList.remove('playing');
     }
     box.append(el);
+    if(d.type==='img'||d.type==='video'||d.type==='audio'){
+      const ext=(d.mime||'').includes('png')?'png':(d.mime||'').includes('jpeg')?'jpg':(d.mime||'').includes('mp4')?'mp4':(d.mime||'').includes('webm')?'webm':(d.type==='img'?'jpg':d.type==='video'?'video':'audio');
+      addMediaSave(box,mediaBlob,(d.type==='img'?'tikagram-photo.':d.type==='video'?'tikagram-video.':'tikagram-audio.')+ext,d.mime);
+    }
   }
   const t = document.createElement('time');
   t.textContent = new Date(time).toLocaleTimeString('ru', {hour:'2-digit', minute:'2-digit'}) + (mine ? (pending ? ' 🕓' : ' ✓') : '');
