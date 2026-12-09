@@ -645,7 +645,7 @@ header,#bar,#tabs,#login,.card,#list .row,summary,#settings>button,.m:not(.v),in
 </head>
 <body><canvas id="liquid-trail" aria-hidden="true"></canvas>
 <header><button id="back" hidden>←</button><div class="ava" id="ava">M</div><div id="head-info" style="flex:1;min-width:0;cursor:pointer"><b id="who">TikaGram</b><span id="status">не в сети</span></div></header>
-<form id="login">
+<form id="login" onsubmit="return false;">
   <input id="user" placeholder="Юзернейм (латиница, цифры, _)" required pattern="[A-Za-z0-9_]{3,20}" autocapitalize="none" autocomplete="username">
   <input id="pass" type="password" placeholder="Твой пароль (от 8 символов)" required minlength="8" autocomplete="current-password">
   <button type="submit">Войти</button>
@@ -723,16 +723,6 @@ header,#bar,#tabs,#login,.card,#list .row,summary,#settings>button,.m:not(.v),in
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-// Не допускаем случайную перезагрузку страницы при отправке формы входа.
-document.addEventListener('submit', e => {
-  if (e.target && e.target.id === 'login') {
-    e.preventDefault();
-    if (!e.target.onsubmit) {
-      const note = document.getElementById('auth-note');
-      if (note) note.textContent = 'Обработчик входа не загрузился. Обнови страницу и попробуй ещё раз.';
-    }
-  }
-}, true);
 const SUPABASE_URL = 'https://hcvbibyuggadoydidqko.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_cYBr8aKucACXRWWc7uEMkw_-eHkF6fv';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -1177,9 +1167,13 @@ $('login').onsubmit = async e => {
   const username=clean($('user').value), password=$('pass').value;
   if(!/^[a-z0-9_]{3,20}$/.test(username)) return $('auth-note').textContent='Юзернейм: 3–20 символов, латиница, цифры и _.';
   $('auth-note').textContent='Входим…';
-  const {data,error}=await sb.auth.signInWithPassword({email:authEmail(username),password});
-  if(error){$('auth-note').textContent='Не удалось войти. Проверь юзернейм и пароль.';return;}
-  try{await finishAuth(data.user);}catch(err){$('auth-note').textContent=err.message;}
+  try {
+    const {data,error}=await sb.auth.signInWithPassword({email:authEmail(username),password});
+    if(error){$('auth-note').textContent='Ошибка входа: '+error.message;return;}
+    await finishAuth(data.user);
+  } catch(err) {
+    $('auth-note').textContent='Ошибка: '+(err?.message || String(err));
+  }
 };
 function makeRecoveryCode(){
   const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
