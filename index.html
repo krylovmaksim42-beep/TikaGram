@@ -723,6 +723,16 @@ header,#bar,#tabs,#login,.card,#list .row,summary,#settings>button,.m:not(.v),in
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
+// Не допускаем случайную перезагрузку страницы при отправке формы входа.
+document.addEventListener('submit', e => {
+  if (e.target && e.target.id === 'login') {
+    e.preventDefault();
+    if (!e.target.onsubmit) {
+      const note = document.getElementById('auth-note');
+      if (note) note.textContent = 'Обработчик входа не загрузился. Обнови страницу и попробуй ещё раз.';
+    }
+  }
+}, true);
 const SUPABASE_URL = 'https://hcvbibyuggadoydidqko.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_cYBr8aKucACXRWWc7uEMkw_-eHkF6fv';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
