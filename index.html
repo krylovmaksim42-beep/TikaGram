@@ -470,6 +470,11 @@ header .ava{width:46px;height:46px}
 .saved-row .ava svg{width:24px;height:24px;stroke:#fff}
 #list{gap:10px}
 
+
+#add #invite.invite-btn{flex:0 0 46px;width:46px;height:46px;min-height:46px;padding:0!important;border-radius:50%;display:grid;place-items:center;font-size:30px;line-height:1;font-weight:400;background:color-mix(in srgb,var(--accent) 18%,var(--card))!important;color:var(--accent)!important;border:1px solid color-mix(in srgb,var(--accent) 32%,transparent);box-shadow:none!important}
+#add #invite.invite-btn:before{display:none}
+#add #invite.invite-btn:active{transform:scale(.92)}
+
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -481,8 +486,7 @@ header .ava{width:46px;height:46px}
   <button>Войти или создать аккаунт</button>
 </form>
 <div id="list" class="page" hidden>
-  <form id="add"><input id="friend" placeholder="@юзернейм собеседника" autocapitalize="none" autocomplete="off"><button>Написать</button><button type="button" id="look" title="Профиль">👤</button></form>
-  <button type="button" id="invite" class="invite-btn">Пригласить друзей</button>
+  <form id="add"><input id="friend" placeholder="@юзернейм собеседника" autocapitalize="none" autocomplete="off"><button>Написать</button><button type="button" id="look" title="Профиль">👤</button><button type="button" id="invite" class="invite-btn" aria-label="Пригласить друзей" title="Пригласить друзей">+</button></form>
 </div>
 <div id="profile" class="page" hidden>
   <div class="hero"><div class="ava" id="myava" aria-label="Сменить фото"></div><h2 id="title"></h2><span id="myuser"></span></div>
