@@ -816,6 +816,8 @@ async function cloudOpen(u){
 }
 function open(u){
   cur = u;
+  $('call-audio').hidden = !u || u === SAVED;
+  $('call-video').hidden = !u || u === SAVED;
   for (const [k,c] of chats) c.log.hidden = k !== u;
   $('chat').hidden = $('back').hidden = !u; $('tabs').hidden = !!u;
   tab(u ? '' : 'list');
