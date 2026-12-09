@@ -950,18 +950,18 @@ function makeRecoveryCode(){
 $('signup').onclick = async () => {
   const username=clean($('user').value);
   if(!/^[a-z0-9_]{3,20}$/.test(username)) return alert('Введи юзернейм: 3–20 символов, латиница, цифры и _.');
-  // Код восстановления одновременно является паролем входа в Supabase Auth.
+  $('auth-note').textContent='Проверяем юзернейм…';
+  const {data:existing,error:checkError}=await sb.from('profiles').select('id').eq('username',username).maybeSingle();
+  if(checkError){$('auth-note').textContent='Не удалось проверить юзернейм: '+checkError.message;return;}
+  if(existing){$('auth-note').textContent='Этот юзернейм уже занят. Попробуй войти в существующий аккаунт или выбери другой.';return;}
   const recoveryCode=makeRecoveryCode();
   $('auth-note').textContent='Создаём аккаунт…';
   const {data,error}=await sb.auth.signUp({email:authEmail(username),password:recoveryCode,options:{data:{username}}});
-  if(error){$('auth-note').textContent=error.message.includes('already')?'Этот юзернейм уже занят.':'Ошибка регистрации: '+error.message;return;}
-  if(!data.session){
-    $('auth-note').textContent='Supabase всё ещё требует подтверждение email. Отключи Confirm email и попробуй снова.';
-    return;
-  }
+  if(error){$('auth-note').textContent=error.message.includes('already')?'Этот юзернейм уже зарегистрирован. Попробуй войти или выбери другой.':'Ошибка регистрации: '+error.message;return;}
+  if(!data.session){$('auth-note').textContent='Supabase всё ещё требует подтверждение email. Отключи Confirm email и попробуй снова.';return;}
   $('pass').value=recoveryCode;
-  alert('АККАУНТ СОЗДАН!\\n\\nТВОЙ КОД ВОССТАНОВЛЕНИЯ:\\n\\n'+recoveryCode+'\\n\\nСДЕЛАЙ СКРИНШОТ ЭТОГО ЭКРАНА И СОХРАНИ ЕГО В НАДЁЖНОМ МЕСТЕ.\\n\\nЭтот код — также твой пароль для входа. Без него восстановить доступ не получится. Никому его не отправляй.');
-  try{await finishAuth(data.user);}catch(err){$('auth-note').textContent=err.message;}
+  alert('АККАУНТ СОЗДАН!\\n\\nТВОЙ КОД ВОССТАНОВЛЕНИЯ:\\n\\n'+recoveryCode+'\\n\\nСДЕЛАЙ СКРИНШОТ ЭТОГО ЭКРАНА И СОХРАНИ ЕГО В НАДЁЖНОМ МЕСТЕ.\\n\\nЭтот код — также твой пароль для входа. Никому его не отправляй.');
+  try{await finishAuth(data.user);}catch(err){$('auth-note').textContent='Профиль не завершён: '+err.message;}
 };
 async function enter(user, acc){
   me = {...acc, name:acc.name || user, user};
