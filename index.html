@@ -1045,7 +1045,7 @@ $('save').onclick = () => {
   saveProfile(); tab('profile');
   alert('Профиль сохранён.');
 };
-$('logout').onclick = () => { write('profile', {user:me.user, auto:false}); location.reload(); };
+$('logout').onclick = async () => { $('logout').disabled = true; try { await sb.auth.signOut(); } catch(e) { alert('Не удалось выйти: '+e.message); $('logout').disabled = false; return; } write('profile', {user:me.user, auto:false}); location.reload(); };
 
 const THEMES = [
   ['Галактика','#0d0724','#2c1b5e','#f3edff','rgba(30,18,68,.68)','#8a4dff'],
