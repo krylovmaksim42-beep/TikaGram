@@ -481,13 +481,11 @@ header .ava{width:46px;height:46px}
 <body><canvas id="liquid-trail" aria-hidden="true"></canvas>
 <header><button id="back" hidden>←</button><div class="ava" id="ava">M</div><div id="head-info" style="flex:1;min-width:0;cursor:pointer"><b id="who">TikaGram</b><span id="status">не в сети</span></div></header>
 <form id="login">
-  <input id="email" type="email" placeholder="Электронная почта" required autocomplete="email">
   <input id="user" placeholder="Юзернейм (латиница, цифры, _)" required pattern="[A-Za-z0-9_]{3,20}" autocapitalize="none" autocomplete="username">
   <input id="pass" type="password" placeholder="Пароль (от 8 символов)" required minlength="8" autocomplete="current-password">
   <button type="submit">Войти</button>
   <button type="button" id="signup" style="background:var(--card);color:var(--accent);box-shadow:none">Создать аккаунт</button>
-  <button type="button" id="resend" style="background:transparent;color:var(--muted);box-shadow:none">Отправить письмо ещё раз</button>
-  <small id="auth-note" style="text-align:center;color:var(--muted)">Вход и регистрация через Supabase</small>
+  <small id="auth-note" style="text-align:center;color:var(--muted)">Вход по юзернейму и паролю</small>
 </form>
 <div id="list" class="page" hidden>
   <form id="add"><input id="friend" placeholder="@юзернейм собеседника" autocapitalize="none" autocomplete="off"><button>Написать</button><button type="button" id="look" title="Профиль">👤</button><button type="button" id="invite" class="invite-btn" aria-label="Пригласить друзей" title="Пригласить друзей">+</button></form>
@@ -918,9 +916,12 @@ async function digest(text){
   const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2,'0')).join('');
 }
+// Для Supabase используем технический адрес: пользователю почта не нужна.
+// В Supabase Auth необходимо отключить Confirm email.
+const authEmail = username => clean(username) + '@users.tikagram.invalid';
 async function finishAuth(authUser){
   const username=clean(authUser.user_metadata?.username || $('user').value || '');
-  if(!/^[a-z0-9_]{3,20}$/.test(username)) throw new Error('Юзернейм: 3–20 символов, латиница, цифры и _.');
+  if(!/^[a-z0-9_]{3,20}$/.test(username)) throw new Error('Некорректный юзернейм.');
   let {data:profile,error}=await sb.from('profiles').select('*').eq('id',authUser.id).maybeSingle();
   if(error) throw error;
   if(!profile){
@@ -933,26 +934,21 @@ async function finishAuth(authUser){
 }
 $('login').onsubmit = async e => {
   e.preventDefault();
+  const username=clean($('user').value), password=$('pass').value;
+  if(!/^[a-z0-9_]{3,20}$/.test(username)) return $('auth-note').textContent='Юзернейм: 3–20 символов, латиница, цифры и _.';
   $('auth-note').textContent='Входим…';
-  const {data,error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('pass').value});
-  if(error){$('auth-note').textContent=error.message;return;}
+  const {data,error}=await sb.auth.signInWithPassword({email:authEmail(username),password});
+  if(error){$('auth-note').textContent='Не удалось войти. Проверь юзернейм и пароль.';return;}
   try{await finishAuth(data.user);}catch(err){$('auth-note').textContent=err.message;}
 };
 $('signup').onclick = async () => {
-  const email=$('email').value.trim(), password=$('pass').value, username=clean($('user').value);
-  if(!email||password.length<8||! /^[a-z0-9_]{3,20}$/.test(username)) return alert('Заполни почту, пароль от 8 символов и юзернейм.');
+  const password=$('pass').value, username=clean($('user').value);
+  if(password.length<8||! /^[a-z0-9_]{3,20}$/.test(username)) return alert('Введи юзернейм (3–20 символов) и пароль от 8 символов.');
   $('auth-note').textContent='Создаём аккаунт…';
-  const {data,error}=await sb.auth.signUp({email,password,options:{data:{username},emailRedirectTo:'https://krylovmaksim42-beep.github.io/TikaGram/'}});
-  if(error){$('auth-note').textContent=error.message;return;}
-  if(!data.session){$('auth-note').textContent='Проверь почту и подтверди регистрацию, затем войди.';return;}
+  const {data,error}=await sb.auth.signUp({email:authEmail(username),password,options:{data:{username}}});
+  if(error){$('auth-note').textContent=error.message.includes('already')?'Этот юзернейм уже занят.':'Ошибка регистрации: '+error.message;return;}
+  if(!data.session){$('auth-note').textContent='Нужно отключить Confirm email в настройках Supabase. После этого регистрация будет без писем.';return;}
   try{await finishAuth(data.user);}catch(err){$('auth-note').textContent=err.message;}
-};
-$('resend').onclick = async () => {
-  const email=$('email').value.trim();
-  if(!email) return $('auth-note').textContent='Сначала введи адрес почты.';
-  $('auth-note').textContent='Отправляем письмо…';
-  const {error}=await sb.auth.resend({type:'signup',email,options:{emailRedirectTo:'https://krylovmaksim42-beep.github.io/TikaGram/'}});
-  $('auth-note').textContent=error ? error.message : 'Запрос отправлен. Проверь входящие и папку «Спам».';
 };
 async function enter(user, acc){
   me = {...acc, name:acc.name || user, user};
@@ -1246,8 +1242,7 @@ $('copyfile').onchange = async () => {
   $('copyfile').value = '';
 };
 
-// Временная защита: не восстанавливаем аккаунт автоматически на общих устройствах.
-// При каждом открытии сайта локальная сессия очищается, вход только вручную.
+// На каждом открытии требуем ручной вход на этом устройстве.
 sb.auth.signOut({scope:'local'}).then(({error})=>{
   if(error) $('auth-note').textContent='Не удалось очистить прошлую сессию: '+error.message;
 });
