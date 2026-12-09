@@ -743,7 +743,7 @@ async function cloudOpen(u){
       cid=data; cloudConversations.set(u,cid);
     }
     const x=chat(u);
-    const {data,error}=await sb.from('messages').select('id,sender_id,body,created_at').eq('conversation_id',cid).order('created_at',{ascending:true}).limit(150);
+    const {data,error}=await sb.from('messages').select('id,sender_id,body,created_at,edited_at,deleted_at').eq('conversation_id',cid).order('created_at',{ascending:true}).limit(150);
     if(error) throw error;
     for(const m of data||[]){
       const mid='cloud-'+m.id;
@@ -757,6 +757,12 @@ async function cloudOpen(u){
         if(m.sender_id===me.authId) return;
         const body=m.body||{};
         if(body.type==='text') { show({type:'text',text:m.deleted_at?'Сообщение удалено':String(body.text||''),replyText:body.replyText,replyTo:body.replyTo,edited:!!m.edited_at,mid:'cloud-'+m.id},false,x,new Date(m.created_at).getTime(),false,false,'cloud-'+m.id); ding(); }
+      }).on('postgres_changes',{event:'UPDATE',schema:'public',table:'messages',filter:'conversation_id=eq.'+cid},payload=>{
+        const m=payload.new, mid='cloud-'+m.id, node=x.log.querySelector('[data-mid="'+mid+'"]');
+        if(!node)return;
+        if(m.deleted_at){node.dataset.body='';const c=node.querySelector('.message-text');if(c)c.textContent='Сообщение удалено';}
+        else if(m.body?.type==='text'){node.dataset.body=String(m.body.text||'');const c=node.querySelector('.message-text');if(c)c.textContent=String(m.body.text||'');}
+        if(m.edited_at&&!m.deleted_at&&!node.querySelector('.edited-label'))node.append(el('small','изменено','edited-label'));
       }).subscribe();
       cloudChannels.set(cid,channel);
     }
