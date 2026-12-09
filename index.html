@@ -749,14 +749,14 @@ async function cloudOpen(u){
       const mid='cloud-'+m.id;
       if(x.log.querySelector('[data-mid="'+mid+'"]')) continue;
       const mine=m.sender_id===me.authId, body=m.body||{};
-      if(body.type==='text') show({type:'text',text:String(body.text||''),mid},mine,x,new Date(m.created_at).getTime(),true,false,mid);
+      if(body.type==='text') show({type:'text',text:m.deleted_at?'Сообщение удалено':String(body.text||''),replyText:body.replyText,replyTo:body.replyTo,edited:!!m.edited_at,mid},mine,x,new Date(m.created_at).getTime(),true,false,mid);
     }
     if(!cloudChannels.has(cid)){
       const channel=sb.channel('messages-'+cid).on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'conversation_id=eq.'+cid},payload=>{
         const m=payload.new;
         if(m.sender_id===me.authId) return;
         const body=m.body||{};
-        if(body.type==='text') { show({type:'text',text:String(body.text||''),mid:'cloud-'+m.id},false,x,new Date(m.created_at).getTime(),false,false,'cloud-'+m.id); ding(); }
+        if(body.type==='text') { show({type:'text',text:m.deleted_at?'Сообщение удалено':String(body.text||''),replyText:body.replyText,replyTo:body.replyTo,edited:!!m.edited_at,mid:'cloud-'+m.id},false,x,new Date(m.created_at).getTime(),false,false,'cloud-'+m.id); ding(); }
       }).subscribe();
       cloudChannels.set(cid,channel);
     }
@@ -1641,5 +1641,6 @@ updateMode();
 </script>
 
 
+<script src="telegram-features.js"></script>
 </body>
 </html>
