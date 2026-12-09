@@ -62,7 +62,7 @@
       const add=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='width:100%;padding:13px;border-radius:18px;background:var(--card);color:var(--fg);font-weight:700';b.onclick=fn;sheet.insertBefore(b,sheet.children[1]||null);};
       const text=box.dataset.body||box.querySelector('.message-text')?.textContent||'';
       add('↩ Ответить',()=>{reply={mid,text:text||box.dataset.preview||'Сообщение'};editing=null;contextBar();$('text').focus();closeSheet();});
-      if(mine&&text){
+      if(mine&&text&&(box.dataset.cloudId||mid.startsWith('cloud-'))){
         add('✏️ Изменить',()=>{editing={mid,text};reply=null;contextBar();$('text').value=text;$('text').focus();$('text').dispatchEvent(new Event('input',{bubbles:true}));closeSheet();});
       }
       if(mine){
