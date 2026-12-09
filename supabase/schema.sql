@@ -157,6 +157,21 @@ begin
     raise exception 'Cannot create a conversation with yourself';
   end if;
 
+  -- Serialize creation for this pair and reuse the same conversation for both users.
+  perform pg_advisory_xact_lock(hashtext(least(me_id::text, peer_id::text) || ':' || greatest(me_id::text, peer_id::text)));
+
+  select c.id into conversation_id
+  from public.conversations c
+  where c.is_group = false
+    and exists (select 1 from public.conversation_members a where a.conversation_id=c.id and a.user_id=me_id)
+    and exists (select 1 from public.conversation_members b where b.conversation_id=c.id and b.user_id=peer_id)
+    and (select count(*) from public.conversation_members z where z.conversation_id=c.id)=2
+  limit 1;
+
+  if conversation_id is not null then
+    return conversation_id;
+  end if;
+
   insert into public.conversations (created_by, is_group)
   values (me_id, false)
   returning id into conversation_id;
@@ -170,3 +185,9 @@ $$;
 
 revoke all on function public.create_direct_conversation(text) from public;
 grant execute on function public.create_direct_conversation(text) to authenticated;
+
+-- Explicit API grants; row-level security remains the access boundary.
+grant select, insert, update on public.profiles to authenticated;
+grant select, insert on public.conversations to authenticated;
+grant select, insert on public.conversation_members to authenticated;
+grant select, insert, delete on public.messages to authenticated;
