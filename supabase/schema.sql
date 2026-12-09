@@ -43,6 +43,23 @@ alter table public.conversations enable row level security;
 alter table public.conversation_members enable row level security;
 alter table public.messages enable row level security;
 
+-- SECURITY DEFINER helper avoids recursive RLS checks between membership and messages.
+create or replace function public.is_conversation_member(target_conversation uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $
+  select exists (
+    select 1 from public.conversation_members m
+    where m.conversation_id = target_conversation and m.user_id = auth.uid()
+  );
+$;
+revoke all on function public.is_conversation_member(uuid) from public;
+grant execute on function public.is_conversation_member(uuid) to authenticated;
+
+
 drop policy if exists "Profiles are visible to signed-in users" on public.profiles;
 create policy "Profiles are visible to signed-in users"
   on public.profiles for select to authenticated using (true);
@@ -59,10 +76,7 @@ create policy "Users update their own profile"
 drop policy if exists "Members can view conversations" on public.conversations;
 create policy "Members can view conversations"
   on public.conversations for select to authenticated
-  using (exists (
-    select 1 from public.conversation_members m
-    where m.conversation_id = id and m.user_id = auth.uid()
-  ));
+  using (public.is_conversation_member(id));
 
 drop policy if exists "Authenticated users create conversations" on public.conversations;
 create policy "Authenticated users create conversations"
@@ -72,10 +86,7 @@ create policy "Authenticated users create conversations"
 drop policy if exists "Members can view membership" on public.conversation_members;
 create policy "Members can view membership"
   on public.conversation_members for select to authenticated
-  using (exists (
-    select 1 from public.conversation_members mine
-    where mine.conversation_id = conversation_id and mine.user_id = auth.uid()
-  ));
+  using (public.is_conversation_member(conversation_id));
 
 drop policy if exists "Users can join conversations they create" on public.conversation_members;
 create policy "Users can join conversations they create"
@@ -91,20 +102,14 @@ create policy "Users can join conversations they create"
 drop policy if exists "Members can read messages" on public.messages;
 create policy "Members can read messages"
   on public.messages for select to authenticated
-  using (exists (
-    select 1 from public.conversation_members m
-    where m.conversation_id = messages.conversation_id and m.user_id = auth.uid()
-  ));
+  using (public.is_conversation_member(messages.conversation_id));
 
 drop policy if exists "Members can send messages as themselves" on public.messages;
 create policy "Members can send messages as themselves"
   on public.messages for insert to authenticated
   with check (
     sender_id = auth.uid()
-    and exists (
-      select 1 from public.conversation_members m
-      where m.conversation_id = messages.conversation_id and m.user_id = auth.uid()
-    )
+    and public.is_conversation_member(messages.conversation_id)
   );
 
 drop policy if exists "Senders can delete their own messages" on public.messages;
