@@ -482,7 +482,7 @@ header .ava{width:46px;height:46px}
 <header><button id="back" hidden>←</button><div class="ava" id="ava">M</div><div id="head-info" style="flex:1;min-width:0;cursor:pointer"><b id="who">TikaGram</b><span id="status">не в сети</span></div></header>
 <form id="login">
   <input id="user" placeholder="Юзернейм (латиница, цифры, _)" required pattern="[A-Za-z0-9_]{3,20}" autocapitalize="none" autocomplete="username">
-  <input id="pass" type="password" placeholder="Пароль (от 8 символов)" required minlength="8" autocomplete="current-password">
+  <input id="pass" type="password" placeholder="Пароль или код восстановления" required minlength="8" autocomplete="current-password">
   <button type="submit">Войти</button>
   <button type="button" id="signup" style="background:var(--card);color:var(--accent);box-shadow:none">Создать аккаунт</button>
   <small id="auth-note" style="text-align:center;color:var(--muted)">Вход по юзернейму и паролю</small>
@@ -941,13 +941,26 @@ $('login').onsubmit = async e => {
   if(error){$('auth-note').textContent='Не удалось войти. Проверь юзернейм и пароль.';return;}
   try{await finishAuth(data.user);}catch(err){$('auth-note').textContent=err.message;}
 };
+function makeRecoveryCode(){
+  const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const bytes=new Uint8Array(24);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes,b=>alphabet[b%alphabet.length]).join('');
+}
 $('signup').onclick = async () => {
-  const password=$('pass').value, username=clean($('user').value);
-  if(password.length<8||! /^[a-z0-9_]{3,20}$/.test(username)) return alert('Введи юзернейм (3–20 символов) и пароль от 8 символов.');
+  const username=clean($('user').value);
+  if(!/^[a-z0-9_]{3,20}$/.test(username)) return alert('Введи юзернейм: 3–20 символов, латиница, цифры и _.');
+  // Код восстановления одновременно является паролем входа в Supabase Auth.
+  const recoveryCode=makeRecoveryCode();
   $('auth-note').textContent='Создаём аккаунт…';
-  const {data,error}=await sb.auth.signUp({email:authEmail(username),password,options:{data:{username}}});
+  const {data,error}=await sb.auth.signUp({email:authEmail(username),password:recoveryCode,options:{data:{username}}});
   if(error){$('auth-note').textContent=error.message.includes('already')?'Этот юзернейм уже занят.':'Ошибка регистрации: '+error.message;return;}
-  if(!data.session){$('auth-note').textContent='Нужно отключить Confirm email в настройках Supabase. После этого регистрация будет без писем.';return;}
+  if(!data.session){
+    $('auth-note').textContent='Supabase всё ещё требует подтверждение email. Отключи Confirm email и попробуй снова.';
+    return;
+  }
+  $('pass').value=recoveryCode;
+  alert('АККАУНТ СОЗДАН!\\n\\nТВОЙ КОД ВОССТАНОВЛЕНИЯ:\\n\\n'+recoveryCode+'\\n\\nСДЕЛАЙ СКРИНШОТ ЭТОГО ЭКРАНА И СОХРАНИ ЕГО В НАДЁЖНОМ МЕСТЕ.\\n\\nЭтот код — также твой пароль для входа. Без него восстановить доступ не получится. Никому его не отправляй.');
   try{await finishAuth(data.user);}catch(err){$('auth-note').textContent=err.message;}
 };
 async function enter(user, acc){
