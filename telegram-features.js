@@ -24,11 +24,11 @@
   if(typeof oldSend==='function'){
     window.send=function(d,u){
       if(editing){
-        const x=window.chats?.get(u||window.cur), target=editing.mid, node=x&&getBox(x,target), cloudId=node?.dataset.cloudId||(target.startsWith('cloud-')?target.slice(6):'');
+        const x=chats?.get(u||cur), target=editing.mid, node=x&&getBox(x,target), cloudId=node?.dataset.cloudId||(target.startsWith('cloud-')?target.slice(6):'');
         const text=String(d.text||'').trim();
         if(!text)return false;
-        if(!cloudId||!window.sb||!window.me?.authId){alert('Изменение доступно для сообщений, сохранённых в облаке.');return false;}
-        window.sb.from('messages').update({body:{type:'text',text},edited_at:new Date().toISOString()}).eq('id',cloudId).eq('sender_id',window.me.authId).then(({error})=>{
+        if(!cloudId||!sb||!me?.authId){alert('Изменение доступно для сообщений, сохранённых в облаке.');return false;}
+        sb.from('messages').update({body:{type:'text',text},edited_at:new Date().toISOString()}).eq('id',cloudId).eq('sender_id',me.authId).then(({error})=>{
           if(error){alert('Не удалось изменить сообщение: '+error.message);return;}
           if(node){node.dataset.body=text;const c=node.querySelector('.message-text');if(c)c.textContent=text;let tag=node.querySelector('.edited-label');if(!tag){tag=document.createElement('small');tag.className='edited-label';tag.textContent='изменено';node.append(tag);}}
         });
@@ -44,11 +44,11 @@
   if(typeof oldCloudSend==='function'){
     window.cloudSendText=async function(u,text){
       if(!pendingReply)return oldCloudSend(u,text);
-      let cid=window.cloudConversations.get(u);
-      if(!cid){const {data,error}=await window.sb.rpc('create_direct_conversation',{peer_username:u});if(error)throw error;cid=data;window.cloudConversations.set(u,cid);}
-      const {data,error}=await window.sb.from('messages').insert({conversation_id:cid,sender_id:window.me.authId,body:{type:'text',text:String(text).slice(0,10000),replyTo:pendingReply.mid,replyText:pendingReply.text}}).select('id').single();
+      let cid=cloudConversations.get(u);
+      if(!cid){const {data,error}=await sb.rpc('create_direct_conversation',{peer_username:u});if(error)throw error;cid=data;cloudConversations.set(u,cid);}
+      const {data,error}=await sb.from('messages').insert({conversation_id:cid,sender_id:me.authId,body:{type:'text',text:String(text).slice(0,10000),replyTo:pendingReply.mid,replyText:pendingReply.text}}).select('id').single();
       if(error)throw error;
-      const x=window.chats.get(u),last=x&&x.log.querySelector('.m.mine:last-of-type');
+      const x=chats.get(u),last=x&&x.log.querySelector('.m.mine:last-of-type');
       if(last)last.dataset.cloudId=data.id;
       if(x)for(const t of x.log.querySelectorAll('[data-wait]')){t.textContent=t.textContent.replace('🕓','✓');delete t.dataset.wait;}
       return data.id;
@@ -62,20 +62,20 @@
       if(!box||!sheet)return;
       const add=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='width:100%;padding:13px;border-radius:18px;background:var(--card);color:var(--fg);font-weight:700';b.onclick=fn;sheet.insertBefore(b,sheet.children[1]||null);};
       const text=box.dataset.body||box.querySelector('.message-text')?.textContent||'';
-      add('↩ Ответить',()=>{reply={mid,text:text||box.dataset.preview||'Сообщение'};editing=null;contextBar();$('text').focus();window.closeSheet();});
+      add('↩ Ответить',()=>{reply={mid,text:text||box.dataset.preview||'Сообщение'};editing=null;contextBar();$('text').focus();closeSheet();});
       if(mine&&text){
-        add('✏️ Изменить',()=>{editing={mid,text};reply=null;contextBar();$('text').value=text;$('text').focus();$('text').dispatchEvent(new Event('input',{bubbles:true}));window.closeSheet();});
+        add('✏️ Изменить',()=>{editing={mid,text};reply=null;contextBar();$('text').value=text;$('text').focus();$('text').dispatchEvent(new Event('input',{bubbles:true}));closeSheet();});
       }
       if(mine){
         const del=[...sheet.querySelectorAll('button')].find(b=>b.textContent.includes('Удалить у всех'));
         if(del)del.onclick=async()=>{
           const cloudId=box.dataset.cloudId||(mid.startsWith('cloud-')?mid.slice(6):'');
-          if(cloudId&&window.sb&&window.me?.authId){
-            const {error}=await window.sb.from('messages').update({deleted_at:new Date().toISOString()}).eq('id',cloudId).eq('sender_id',window.me.authId);
+          if(cloudId&&sb&&me?.authId){
+            const {error}=await sb.from('messages').update({deleted_at:new Date().toISOString()}).eq('id',cloudId).eq('sender_id',me.authId);
             if(error){alert('Не удалось удалить: '+error.message);return;}
           }
           if(x.conn&&x.conn.open)x.conn.send({type:'del',mid});
-          window.removeMsgDom(x,mid);window.removeMsgDb(mid);window.closeSheet();
+          removeMsgDom(x,mid);removeMsgDb(mid);closeSheet();
         };
       }
     };
