@@ -1365,6 +1365,26 @@ function initWallpapers(){
  const reset=$('wallpaper-reset');if(reset)reset.onclick=()=>{write('customWallpaper','');applyThemeWallpaper(read('theme')||'Галактика');};
 }
 
+
+function theme(t){
+ ['--bg','--dot','--fg','--card','--me'].forEach((v,i)=>document.documentElement.style.setProperty(v,t[i+1]));
+ document.documentElement.style.setProperty('--accent',t[5]);
+ document.documentElement.style.setProperty('--me-fg',t[3]);
+ document.documentElement.style.setProperty('--glass',t[4]);
+ write('theme',t[0]);
+ applyThemeWallpaper(t[0]);
+ $('themes').querySelectorAll('.theme-choice').forEach(b=>b.classList.toggle('active',b.dataset.theme===t[0]));
+}
+for(const t of THEMES){
+ const b=document.createElement('button');b.type='button';b.className='theme-choice';b.dataset.theme=t[0];
+ b.style.background=t[1];b.style.color=t[3];
+ b.innerHTML='<span class="theme-dots"><i style="background:'+t[1]+'"></i><i style="background:'+t[5]+'"></i><i style="background:'+t[2]+'"></i></span><strong>'+t[0]+'</strong>';
+ b.onclick=()=>theme(t);$('themes').append(b);
+}
+const chosen=THEMES.find(t=>t[0]===read('theme'))||THEMES[0];
+theme(chosen);
+initWallpapers();
+
 $('compact').checked = read('compact') === true;
 document.body.classList.toggle('compact', $('compact').checked);
 $('compact').onchange = () => {
