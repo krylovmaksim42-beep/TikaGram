@@ -461,6 +461,10 @@ header .ava{width:46px;height:46px}
   #add button{padding:0 12px;font-size:13px}
 }
 
+
+.invite-btn{width:100%;min-height:48px;border-radius:20px;padding:12px 16px;background:color-mix(in srgb,var(--accent) 13%,var(--card));color:var(--accent);font-weight:750;text-align:center;border:1px solid color-mix(in srgb,var(--accent) 22%,transparent)}
+.invite-btn:before{content:"";display:inline-block;width:18px;height:18px;vertical-align:-4px;margin-right:9px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16V4m-5 5 5-5 5 5'/%3E%3Cpath d='M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4'/%3E%3C/svg%3E") center/contain no-repeat}
+
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -474,6 +478,7 @@ header .ava{width:46px;height:46px}
 <div id="list" class="page" hidden>
   <input id="search" type="search" placeholder="🔍 Поиск по чатам" autocomplete="off" aria-label="Поиск по чатам">
   <form id="add"><input id="friend" placeholder="@юзернейм собеседника" autocapitalize="none" autocomplete="off"><button>Написать</button><button type="button" id="look" title="Профиль">👤</button></form>
+  <button type="button" id="invite" class="invite-btn">Пригласить друзей</button>
 </div>
 <div id="profile" class="page" hidden>
   <div class="hero"><div class="ava" id="myava" aria-label="Сменить фото"></div><h2 id="title"></h2><span id="myuser"></span></div>
@@ -1009,6 +1014,24 @@ $('share').onclick = async () => {
     if (navigator.share) await navigator.share({text});
     else { await navigator.clipboard.writeText(text); alert('Скопировано.'); }
   } catch {}
+};
+$('invite').onclick = async () => {
+  const url = new URL(location.href);
+  url.hash = '';
+  const message = 'Привет! Давай общаться в TikaGram 💜\nМой юзернейм: @' + me.user;
+  const payload = {title:'Приглашение в TikaGram',text:message,url:url.href};
+  try {
+    if (navigator.share) {
+      await navigator.share(payload);
+    } else if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(message + '\n' + url.href);
+      alert('Ссылка-приглашение скопирована. Отправь её другу!');
+    } else {
+      prompt('Скопируй и отправь другу:', message + '\n' + url.href);
+    }
+  } catch (e) {
+    if (e && e.name !== 'AbortError') alert('Не удалось открыть меню отправки. Попробуй ещё раз.');
+  }
 };
 let audio;
 document.addEventListener('pointerdown', () => { audio = audio || new AudioContext(); audio.resume();
