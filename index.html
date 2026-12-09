@@ -581,6 +581,23 @@ button:not(:disabled):hover{box-shadow:0 8px 24px color-mix(in srgb,var(--accent
 .home-tip{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:22px;background:color-mix(in srgb,var(--accent) 10%,var(--card));color:var(--fg)}
 .home-tip i{font-style:normal;font-size:24px}.home-tip b{display:block;font-size:13px}.home-tip small{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}
 @media(max-width:360px){.home-welcome{padding:18px}.home-welcome h2{font-size:21px}.home-shortcut{padding:10px;min-height:86px}}
+
+/* Theme-aware glass and wallpapers */
+:root{--glass:color-mix(in srgb,var(--card-solid) 62%,transparent)!important}
+body{background:var(--bg)!important;background-image:none!important}
+body:before,body:after{background:var(--accent)!important;opacity:.13!important;filter:blur(90px)!important}
+.log{background-color:var(--bg)!important;background-image:linear-gradient(180deg,rgba(0,0,0,.12),rgba(0,0,0,.24)),var(--tg-wallpaper,linear-gradient(145deg,var(--bg),var(--dot)))!important;background-size:cover!important;background-position:center!important;background-attachment:local!important}
+header,#bar,#tabs,#login,.card,#list .row,summary,#settings>button,input,#sheet,.sheet{background-color:var(--glass)!important;border-color:color-mix(in srgb,var(--fg) 13%,transparent)!important}
+#list .row,.card,summary,#settings>button{background-color:var(--card)!important}
+.m:not(.v){background:var(--card)!important;color:var(--fg)!important}
+.m.mine{background:color-mix(in srgb,var(--accent) 25%,var(--card-solid))!important;color:var(--fg)!important}
+.wallpaper-panel{margin-top:12px;padding:14px;border:1px solid color-mix(in srgb,var(--fg) 12%,transparent);border-radius:22px;background:var(--card)}
+.wallpaper-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:10px 0}
+.wallpaper-choice{height:82px;border-radius:16px;border:2px solid transparent;position:relative;overflow:hidden;padding:0;display:flex;align-items:flex-end;justify-content:flex-start;background-size:cover!important;background-position:center!important}
+.wallpaper-choice span{display:block;width:100%;padding:7px 9px;text-align:left;color:#fff;font-size:12px;font-weight:800;text-shadow:0 1px 5px #000;background:linear-gradient(transparent,rgba(0,0,0,.68))}
+.wallpaper-choice.active{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 28%,transparent)}
+.wallpaper-custom{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.wallpaper-custom button{flex:1}
+#wallpaper-preview{height:112px;border-radius:17px;background-size:cover;background-position:center;margin:10px 0;border:1px solid color-mix(in srgb,var(--fg) 12%,transparent)}
 </style>
 
 <style id="tikagram-crystal-glass">
@@ -649,6 +666,10 @@ header,#bar,#tabs,#login,.card,#list .row,summary,#settings>button,.m:not(.v),in
 <div id="settings" class="page" hidden>
   <details><summary>Оформление и интерфейс</summary>
     <div id="themes"></div>
+    <div class="wallpaper-panel"><b>Обои чатов</b><div style="font-size:12px;color:var(--muted);margin-top:3px">Выбери атмосферу или загрузи своё изображение.</div>
+    <div id="wallpaper-choices" class="wallpaper-grid"></div><div id="wallpaper-preview"></div>
+    <div class="wallpaper-custom"><button type="button" id="wallpaper-upload">＋ Свои обои</button><button type="button" id="wallpaper-reset">Обои по теме</button></div>
+    <input id="wallpaper-file" type="file" accept="image/*" hidden></div>
     <div class="card" style="margin-top:10px">
       <label>Компактный режим чатов <input id="compact" type="checkbox"></label>
       <label>Размер текста <input id="size" type="range" min="13" max="24" style="width:140px"></label>
@@ -1292,29 +1313,77 @@ $('save').onclick = () => {
 $('logout').onclick = async () => { $('logout').disabled = true; try { await sb.auth.signOut(); } catch(e) { alert('Не удалось выйти: '+e.message); $('logout').disabled = false; return; } write('profile', {user:me.user, auto:false}); location.reload(); };
 
 const THEMES = [
-  ['Галактика','#0d0724','#2c1b5e','#f3edff','rgba(30,18,68,.68)','#8a4dff'],
-  ['Аврора','#04181c','#0e4a46','#e5fffa','rgba(11,44,48,.68)','#119e86'],
-  ['Рубин','#1c0508','#4d0f1a','#ffeaed','rgba(51,11,18,.68)','#d3263f'],
-  ['Чёрная','#000000','#121215','#ffffff','rgba(26,26,30,.68)','#3e7ee8'],
-  ['Небо','#d8e6f0','#c1d5e4','#111b24','rgba(255,255,255,.72)','#2b86c9'],
-  ['Ночь','#0e1621','#182534','#eef3f8','rgba(24,37,51,.68)','#2b86c9'],
-  ['Неон','#0b0221','#3a1466','#f4eaff','rgba(28,11,63,.68)','#d916a8'],
-  ['Закат','#2b1331','#5a2a4a','#fff0e8','rgba(69,32,63,.68)','#e0533d'],
-  ['Лес','#10231b','#1f4030','#e9f7ee','rgba(27,52,40,.68)','#24875a'],
-  ['Сакура','#fde7ef','#f5b8ce','#3d1426','rgba(255,255,255,.74)','#c93672'],
-  ['Матрица','#000000','#0c3b17','#7dff9a','rgba(8,24,12,.72)','#0b7a2a'],
-  ['Золото','#17140d','#3a3115','#fbf1d0','rgba(38,33,21,.68)','#96731a'],
-  ['Лёд','#eaf6ff','#c6e5fa','#102b42','rgba(255,255,255,.78)','#2698d8'],
-  ['Океан','#061c2a','#10435b','#e5f8ff','rgba(8,42,59,.76)','#00a6c8'],
-  ['Лаванда','#f0eaff','#d9c8ff','#281b42','rgba(255,255,255,.76)','#8657d9'],
-  ['Карбон','#101318','#252b34','#f3f6fa','rgba(27,32,40,.82)','#ff8a36']
+  ['Галактика','#090b1d','#191b3c','#f0efff','rgba(20,22,48,.84)','#9274ff'],
+  ['Аврора','#061512','#102d25','#e4fff3','rgba(8,31,24,.88)','#37b98a'],
+  ['Рубин','#16070d','#32101d','#ffeaf0','rgba(38,10,21,.88)','#df4568'],
+  ['Чёрная','#050608','#14171d','#f3f5f8','rgba(15,18,24,.9)','#648eea'],
+  ['Небо','#dce9f2','#c6d9e7','#142333','rgba(246,250,255,.88)','#398ac4'],
+  ['Ночь','#080e17','#172333','#edf4fc','rgba(14,24,38,.88)','#579bdc'],
+  ['Неон','#10051b','#29103b','#f7eaff','rgba(26,9,39,.88)','#d65be8'],
+  ['Закат','#1b0e1a','#3a1c30','#fff0e8','rgba(39,18,35,.88)','#e47b55'],
+  ['Лес','#07130e','#10271b','#e6f4e9','rgba(9,27,17,.9)','#4b9b66'],
+  ['Сакура','#f8e9ef','#e8c4d2','#351c2a','rgba(255,249,252,.9)','#c65d87'],
+  ['Матрица','#030805','#0b2111','#baffc7','rgba(5,20,10,.9)','#35c45a'],
+  ['Золото','#100e08','#292313','#fff4d5','rgba(28,24,13,.9)','#c49b43'],
+  ['Лёд','#e8f4fb','#cbdfea','#142b3c','rgba(248,252,255,.9)','#398fbd'],
+  ['Океан','#06131c','#102a39','#e4f7ff','rgba(8,29,42,.9)','#20a6c5'],
+  ['Лаванда','#eee8f8','#d8cce9','#2b203c','rgba(250,247,255,.9)','#8c70c5'],
+  ['Карбон','#0d1014','#20262e','#f2f5f8','rgba(17,21,27,.92)','#e49a52']
 ];
+
+const WALLPAPERS=[
+ ['Космос','radial-gradient(ellipse at 18% 20%,#7548c8 0,transparent 38%),radial-gradient(ellipse at 80% 75%,#145b91 0,transparent 42%),linear-gradient(135deg,#080d25,#17264b 55%,#090f25)'],
+ ['Северное сияние','radial-gradient(ellipse at 20% 25%,#00c6a7 0,transparent 38%),radial-gradient(ellipse at 80% 60%,#3159ce 0,transparent 42%),linear-gradient(135deg,#061b2b,#102c48)'],
+ ['Горный закат','radial-gradient(ellipse at 70% 20%,#ffb05c 0,transparent 32%),linear-gradient(155deg,transparent 45%,#542d55 46%,#171a36 78%),linear-gradient(135deg,#301e48,#a94e5d)'],
+ ['Сакура','radial-gradient(ellipse at 20% 15%,#ffc1d9 0,transparent 36%),radial-gradient(ellipse at 85% 70%,#bd80c5 0,transparent 40%),linear-gradient(135deg,#3b1e3d,#8c466d)'],
+ ['Глубокий океан','radial-gradient(ellipse at 25% 35%,#087e9d 0,transparent 40%),radial-gradient(ellipse at 80% 80%,#164e83 0,transparent 45%),linear-gradient(135deg,#031522,#082d48)'],
+ ['Изумрудный лес','radial-gradient(ellipse at 25% 25%,#2e9a69 0,transparent 38%),radial-gradient(ellipse at 80% 75%,#a0a83e 0,transparent 35%),linear-gradient(135deg,#071d19,#173c32)'],
+ ['Красный бархат','radial-gradient(ellipse at 70% 20%,#b83355 0,transparent 40%),linear-gradient(135deg,#1c0715,#57152d 60%,#160915)'],
+ ['Ледяные горы','radial-gradient(ellipse at 25% 20%,#9be5ff 0,transparent 36%),linear-gradient(150deg,transparent 48%,#477ca0 49%,#132f52 78%),linear-gradient(135deg,#0b2038,#245a7c)']
+];
+function themeWallpaper(name){
+ const map={'Галактика':'Космос','Аврора':'Северное сияние','Рубин':'Красный бархат','Чёрная':'Глубокий океан','Небо':'Ледяные горы','Ночь':'Глубокий океан','Неон':'Космос','Закат':'Горный закат','Лес':'Изумрудный лес','Сакура':'Сакура','Матрица':'Изумрудный лес','Золото':'Горный закат','Лёд':'Ледяные горы','Океан':'Глубокий океан','Лаванда':'Сакура','Карбон':'Глубокий океан'};
+ return map[name]||'Космос';
+}
+function setWallpaper(value){
+ document.documentElement.style.setProperty('--tg-wallpaper',value);
+ const p=$('wallpaper-preview');if(p)p.style.background=value;
+}
+function selectWallpaper(name){
+ const item=WALLPAPERS.find(x=>x[0]===name);if(!item)return;
+ write('wallpaper',name);write('customWallpaper','');setWallpaper(item[1]);
+ $('wallpaper-choices').querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.wallpaper===name));
+}
+function initWallpapers(){
+ const root=$('wallpaper-choices');if(!root)return;
+ WALLPAPERS.forEach(([name,bg])=>{const b=document.createElement('button');b.type='button';b.className='wallpaper-choice';b.dataset.wallpaper=name;b.style.background=bg;b.innerHTML='<span>'+name+'</span>';b.onclick=()=>selectWallpaper(name);root.append(b);});
+ const custom=read('customWallpaper');
+ if(custom){setWallpaper('url("'+custom+'")');root.querySelectorAll('button').forEach(b=>b.classList.remove('active'));}
+ else{const name=read('wallpaper')||themeWallpaper(read('theme')||'Галактика');selectWallpaper(name);}
+}
+$('wallpaper-upload').onclick=()=>$('wallpaper-file').click();
+$('wallpaper-file').onchange=async()=>{
+ const file=$('wallpaper-file').files&&$('wallpaper-file').files[0];if(!file)return;
+ if(!file.type.startsWith('image/')){alert('Выбери изображение.');return;}
+ if(file.size>12*1024*1024){alert('Изображение должно быть меньше 12 МБ.');return;}
+ try{
+  const bitmap=await createImageBitmap(file),canvas=document.createElement('canvas');
+  const scale=Math.min(1,1500/Math.max(bitmap.width,bitmap.height));canvas.width=Math.round(bitmap.width*scale);canvas.height=Math.round(bitmap.height*scale);
+  canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
+  const data=canvas.toDataURL('image/jpeg',.76);write('customWallpaper',data);write('wallpaper','custom');setWallpaper('url("'+data+'")');
+  $('wallpaper-choices').querySelectorAll('button').forEach(b=>b.classList.remove('active'));
+ }catch(e){alert('Не удалось обработать изображение.');}
+ $('wallpaper-file').value='';
+};
+$('wallpaper-reset').onclick=()=>{write('customWallpaper','');selectWallpaper(themeWallpaper(read('theme')||'Галактика'));};
+
 function theme(t){
   ['--bg','--dot','--fg','--card','--me'].forEach((v,i) => document.documentElement.style.setProperty(v, t[i+1]));
   document.documentElement.style.setProperty('--accent', t[5]);
   document.documentElement.style.setProperty('--me-fg', t[3]);
   document.documentElement.style.setProperty('--glass', t[4]);
   write('theme', t[0]);
+  if(typeof selectWallpaper==='function') selectWallpaper(themeWallpaper(t[0]));
   $('themes').querySelectorAll('.theme-choice').forEach(b=>b.classList.toggle('active',b.dataset.theme===t[0]));
 }
 for (const t of THEMES) {
@@ -1327,6 +1396,7 @@ for (const t of THEMES) {
 }
 const chosen = THEMES.find(t => t[0] === read('theme'));
 if (chosen) theme(chosen);
+initWallpapers();
 
 $('compact').checked = read('compact') === true;
 document.body.classList.toggle('compact', $('compact').checked);
