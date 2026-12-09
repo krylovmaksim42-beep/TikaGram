@@ -50,7 +50,7 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $$
   select exists (
     select 1 from public.conversation_members m
     where m.conversation_id = target_conversation and m.user_id = auth.uid()
