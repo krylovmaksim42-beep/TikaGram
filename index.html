@@ -980,6 +980,7 @@ function handleIncomingCall(call){
   chat(caller);open(caller);
   incomingCall=call;
   callMode=call.metadata?.mode==='video'?'video':'audio';
+  if(document.hidden)notifyIncoming('Входящий звонок','@'+caller+' звонит вам','call-'+caller);
   showCallPanel('Входящий '+(callMode==='video'?'видеозвонок':'аудиозвонок')+' от @'+caller,callMode);
   $('call-accept').hidden=false;
   $('call-end').textContent='Отклонить';
@@ -1639,8 +1640,8 @@ function notifyIncoming(title,body,tag){
   const options={body:String(body||'Новое сообщение'),tag:String(tag||'tikagram'),icon:'./icon.png',badge:'./icon.png'};
   tgSwReady.then(reg=>{
     if(reg&&reg.showNotification)return reg.showNotification(String(title||'TikaGram'),options);
-    if(!document.hidden)new Notification(String(title||'TikaGram'),options);
-  }).catch(()=>{});
+    return new Notification(String(title||'TikaGram'),options);
+  }).catch(()=>{try{new Notification(String(title||'TikaGram'),options);}catch{} });
 }
 $('notify').onclick = async () => {
   if (!('Notification' in window)) return alert('Этот браузер не поддерживает уведомления.');
