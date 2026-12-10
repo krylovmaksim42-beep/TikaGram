@@ -679,7 +679,14 @@ header,#bar,#tabs,#login,.card,#list .row,summary,#settings>button,.m:not(.v),in
  .m.v video,.m.v video.playing{animation:none!important}
 }
 </style>
-</head>
+<style id="tg-call-media-fix">
+#call-remote-video{width:100%;height:min(58vh,430px);object-fit:contain;background:#080d18;border-radius:20px}
+#call-local-video{position:absolute;right:24px;top:24px;width:clamp(88px,20vw,150px);aspect-ratio:3/4;object-fit:cover;border:2px solid #ffffffaa;border-radius:18px;box-shadow:0 8px 24px #0007;transform:scaleX(-1)}
+#call-local-video[hidden]{display:none}
+#call-remote-audio{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+#call-audio-unlock{background:#e8c85b;color:#171717}
+@media(max-width:600px){#call-panel{inset:5% 3% auto;height:min(82vh,650px)}#call-local-video{right:18px;top:18px;width:94px}}
+</style></head>
 <body><canvas id="liquid-trail" aria-hidden="true"></canvas>
 <header><button id="back" hidden>←</button><div class="ava" id="ava">M</div><div id="head-info" style="flex:1;min-width:0;cursor:pointer"><b id="who">TikaGram</b><span id="status">не в сети</span></div><button type="button" id="call-audio" class="call-head" hidden aria-label="Аудиозвонок" title="Позвонить">☎</button><button type="button" id="call-video" class="call-head" hidden aria-label="Видеозвонок" title="Видеозвонок">▣</button></header>
 <form id="login">
@@ -740,9 +747,10 @@ header,#bar,#tabs,#login,.card,#list .row,summary,#settings>button,.m:not(.v),in
   <div id="logs"></div>
   <section id="call-panel" hidden>
     <video id="call-remote-video" autoplay playsinline></video>
-    <audio id="call-remote-audio" autoplay></audio>
+    <video id="call-local-video" autoplay playsinline muted></video>
+    <audio id="call-remote-audio" autoplay playsinline></audio>
     <div id="call-state">Звонок</div>
-    <div class="call-actions"><button type="button" id="call-accept" hidden>Ответить</button><button type="button" id="call-end">Завершить</button></div>
+    <div class="call-actions"><button type="button" id="call-accept" hidden>Ответить</button><button type="button" id="call-audio-unlock" hidden>Включить звук</button><button type="button" id="call-end">Завершить</button></div>
   </section>
   <div id="over" hidden>
     <div id="ring"><video id="live" muted playsinline autoplay></video></div>
@@ -906,28 +914,47 @@ function wire(c){
 }
 
 let activeCall=null, incomingCall=null, callLocalStream=null, callMode='audio';
+const callMediaConstraints = mode => ({
+  audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},
+  video:mode==='video'?{facingMode:'user',width:{ideal:640,max:1280},height:{ideal:360,max:720},frameRate:{ideal:24,max:30}}:false
+});
 function showCallPanel(state, mode='audio'){
   $('call-panel').hidden=false;
   $('call-state').textContent=state;
   $('call-remote-video').hidden=mode!=='video';
+  $('call-local-video').hidden=mode!=='video';
+  $('call-audio-unlock').hidden=true;
+  if(mode==='video'&&callLocalStream){$('call-local-video').srcObject=callLocalStream;$('call-local-video').play().catch(()=>{});}
 }
 function stopCall(){
   const old=activeCall||incomingCall;
   activeCall=incomingCall=null;
   try{if(old)old.close();}catch{}
   if(callLocalStream){callLocalStream.getTracks().forEach(t=>t.stop());callLocalStream=null;}
-  $('call-remote-video').srcObject=null;
-  $('call-remote-audio').srcObject=null;
+  for(const id of ['call-remote-video','call-local-video','call-remote-audio']){
+    const media=$(id);try{media.pause();}catch{}media.srcObject=null;
+  }
   $('call-panel').hidden=true;
   $('call-accept').hidden=true;
+  $('call-audio-unlock').hidden=true;
   $('call-end').textContent='Завершить';
 }
-function attachCall(call, mode){
+async function playCallMedia(media){
+  try{media.muted=media.id==='call-local-video'||media.id==='call-remote-video';media.volume=1;await media.play();return true;}
+  catch{return false;}
+}
+async function attachCall(call, mode){
   activeCall=call;
-  call.on('stream', remote=>{
-    if(mode==='video'){$('call-remote-video').srcObject=remote;$('call-remote-video').hidden=false;}
-    else $('call-remote-audio').srcObject=remote;
+  call.on('stream',async remote=>{
+    const audio=$('call-remote-audio');
+    audio.srcObject=remote;audio.muted=false;audio.volume=1;
+    let sound=await playCallMedia(audio);
+    if(mode==='video'){
+      const video=$('call-remote-video');video.srcObject=remote;video.muted=true;video.hidden=false;
+      await playCallMedia(video);
+    }
     $('call-state').textContent='На связи';
+    $('call-audio-unlock').hidden=sound;
   });
   call.on('close',()=>{if(activeCall===call)stopCall();});
   call.on('error',e=>{if(activeCall===call){stopCall();alert('Ошибка звонка: '+(e.message||'соединение прервано'));}});
@@ -939,7 +966,7 @@ async function beginCall(mode){
   if(!navigator.mediaDevices?.getUserMedia)return alert('Браузер не поддерживает звонки. Откройте сайт по HTTPS.');
   try{
     callMode=mode;
-    callLocalStream=await navigator.mediaDevices.getUserMedia({audio:true,video:mode==='video'?{facingMode:'user'}:false});
+    callLocalStream=await navigator.mediaDevices.getUserMedia(callMediaConstraints(mode));
     showCallPanel('Вызов @'+cur+'…',mode);
     const call=peer.call(PRE+cur,callLocalStream,{metadata:{mode}});
     if(!call){stopCall();return alert('Не удалось начать звонок.');}
@@ -960,11 +987,15 @@ function handleIncomingCall(call){
 $('call-audio').onclick=()=>beginCall('audio');
 $('call-video').onclick=()=>beginCall('video');
 $('call-end').onclick=stopCall;
+$('call-audio-unlock').onclick=async()=>{
+  const ok=await playCallMedia($('call-remote-audio'));
+  if(ok)$('call-audio-unlock').hidden=true;
+};
 $('call-accept').onclick=async()=>{
   if(!incomingCall)return;
   const call=incomingCall;incomingCall=null;
   try{
-    callLocalStream=await navigator.mediaDevices.getUserMedia({audio:true,video:callMode==='video'?{facingMode:'user'}:false});
+    callLocalStream=await navigator.mediaDevices.getUserMedia(callMediaConstraints(callMode));
     call.answer(callLocalStream);
     $('call-accept').hidden=true;
     showCallPanel('Подключение…',callMode);
@@ -972,7 +1003,7 @@ $('call-accept').onclick=async()=>{
   }catch(e){try{call.close();}catch{}stopCall();alert('Не удалось включить микрофон или камеру: '+e.message);}
 };
 function start(){
-  const p = peer = new Peer(PRE + me.user);
+  const p = peer = new Peer(PRE + me.user,{config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]}});
   p.on('open', state);
   p.on('connection', wire);
   p.on('call', handleIncomingCall);
@@ -1125,8 +1156,7 @@ function show(d, mine, x, time = Date.now(), old = false, pending = false, mid =
   box.dataset.preview = preview;
   x.log.append(box);
   x.last = preview;
-  if (!mine && !old && document.hidden && window.Notification && Notification.permission === 'granted' && navigator.serviceWorker)
-    navigator.serviceWorker.ready.then(r => r.showNotification(x.name, {body:x.last, tag:x.id}));
+  if (!mine && !old && document.hidden) notifyIncoming(x.name,x.last,x.id);
   render(x); if (x.saved) $('list').insertBefore(x.row, $('add').nextSibling); else $('list').append(x.row);
   x.log.scrollTo({top:x.log.scrollHeight, behavior:old ? 'auto' : 'smooth'});
 }
@@ -1602,9 +1632,18 @@ $('banfile').onchange = async () => {
   r.onload = () => { me.banner = r.result; saveProfile(); tab('profile'); };
   r.readAsDataURL(await shrink(f, 600));
 };
-if (navigator.serviceWorker) navigator.serviceWorker.register('sw.js').catch(() => {});
+let tgSwReady=Promise.resolve(null);
+if('serviceWorker' in navigator)tgSwReady=navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).catch(()=>null);
+function notifyIncoming(title,body,tag){
+  if(!('Notification' in window)||Notification.permission!=='granted')return;
+  const options={body:String(body||'Новое сообщение'),tag:String(tag||'tikagram'),icon:'./icon.png',badge:'./icon.png'};
+  tgSwReady.then(reg=>{
+    if(reg&&reg.showNotification)return reg.showNotification(String(title||'TikaGram'),options);
+    if(!document.hidden)new Notification(String(title||'TikaGram'),options);
+  }).catch(()=>{});
+}
 $('notify').onclick = async () => {
-  if (!('Notification' in window)) return alert('На iPhone сначала добавьте приложение на экран «Домой».');
+  if (!('Notification' in window)) return alert('Этот браузер не поддерживает уведомления.');
   const p = await Notification.requestPermission();
   alert(p === 'granted' ? 'Уведомления включены.' : 'Уведомления запрещены в настройках браузера.');
 };
