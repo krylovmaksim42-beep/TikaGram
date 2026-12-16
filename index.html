@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>TikaGram</title>
+<title>TikaGram · Liquid Glass 27</title>
 <style>
 :root{
   color-scheme:light;
@@ -690,7 +690,55 @@ header,#bar,#tabs,#login,.card,#list .row,summary,#settings>button,.m:not(.v),in
 #call-remote-audio{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 #call-audio-unlock{background:#e8c85b;color:#171717}
 @media(max-width:600px){#call-panel{inset:5% 3% auto;height:min(82vh,650px)}#call-local-video{right:18px;top:18px;width:94px}}
-</style></head>
+</style>
+<style id="tg-liquid-glass-merge">
+:root{
+ --glass-bg:rgba(255,255,255,.38);--glass-hi:rgba(255,255,255,.76);
+ --glass-edge:rgba(255,255,255,.66);--glass-rim:rgba(255,255,255,.22);
+ --glass-tint:rgba(120,190,255,.12);
+ --shadow:0 18px 44px rgba(15,25,35,.10),0 2px 8px rgba(15,25,35,.05);
+}
+@media(prefers-color-scheme:dark){
+ :root{--glass-bg:rgba(18,28,44,.44);--glass-hi:rgba(255,255,255,.24);--glass-edge:rgba(255,255,255,.2);--glass-rim:rgba(125,195,255,.14);--glass-tint:rgba(77,166,255,.10);--shadow:0 22px 54px rgba(0,0,0,.52),0 2px 10px rgba(0,0,0,.35)}
+}
+body{isolation:isolate;background:var(--bg);transition:background-color .45s var(--smooth),color .3s var(--smooth)}
+body:before,body:after{content:"";position:fixed;z-index:-1;pointer-events:none;border-radius:48%;mix-blend-mode:screen;filter:blur(78px);will-change:transform}
+body:before{width:116vmax;height:108vmax;left:-34vmax;top:-34vmax;opacity:.34;background:radial-gradient(ellipse at 28% 34%,rgba(42,235,178,.78),transparent 44%),radial-gradient(ellipse at 68% 28%,rgba(64,158,255,.72),transparent 43%),radial-gradient(ellipse at 58% 72%,rgba(168,94,255,.62),transparent 46%),radial-gradient(ellipse at 25% 78%,rgba(255,96,174,.42),transparent 40%);animation:tgAurora 28s ease-in-out infinite alternate}
+body:after{width:104vmax;height:104vmax;right:-36vmax;bottom:-46vmax;opacity:.27;background:radial-gradient(ellipse at 36% 30%,rgba(34,224,214,.72),transparent 44%),radial-gradient(ellipse at 70% 58%,rgba(116,255,96,.52),transparent 42%),radial-gradient(ellipse at 35% 76%,rgba(255,172,76,.42),transparent 40%);animation:tgAurora 34s ease-in-out infinite alternate-reverse}
+@keyframes tgAurora{from{transform:translate3d(-2%,0,0) scale(.96) rotate(-5deg)}to{transform:translate3d(3%,2%,0) scale(1.05) rotate(7deg)}}
+header,#bar,#tabs,#login,.card,#list .row,.call-panel,.hero,.wallpaper-panel,.theme-choice{
+ border:1px solid var(--glass-edge);
+ box-shadow:var(--shadow),inset 0 1px 0 var(--glass-hi),inset 0 -1px 0 var(--glass-rim);
+}
+header,#bar,#tabs,#login,.card,#list .row,.wallpaper-panel{
+ background:radial-gradient(320px circle at var(--mx,50%) var(--my,50%),var(--glass-hi),transparent 65%),linear-gradient(155deg,var(--glass-tint),transparent 55%),var(--glass-bg);
+ backdrop-filter:blur(28px) saturate(190%) contrast(1.03);
+ -webkit-backdrop-filter:blur(28px) saturate(190%) contrast(1.03);
+}
+header{border-bottom-color:var(--glass-edge)}
+#login{border-radius:36px}
+#login button,#add button,.primary,.send-btn{border:1px solid rgba(255,255,255,.46);box-shadow:0 10px 24px color-mix(in srgb,var(--accent) 30%,transparent),inset 0 1px 0 rgba(255,255,255,.52)}
+input:not([type=checkbox]):not([type=range]){border:1px solid var(--glass-edge);background:radial-gradient(220px circle at var(--mx,50%) var(--my,50%),var(--glass-hi),transparent 70%),var(--card);box-shadow:inset 0 1px 0 var(--glass-hi),0 6px 18px rgba(0,0,0,.04)}
+#list .row{border-radius:26px}
+.m{border:1px solid var(--glass-edge);background:radial-gradient(190px circle at var(--mx,50%) var(--my,50%),var(--glass-hi),transparent 70%),var(--card);box-shadow:0 8px 22px rgba(0,0,0,.06),inset 0 1px 0 var(--glass-hi);backdrop-filter:blur(24px) saturate(185%);-webkit-backdrop-filter:blur(24px) saturate(185%)}
+.m.mine{border-color:rgba(255,255,255,.52);box-shadow:0 10px 24px color-mix(in srgb,var(--accent) 17%,rgba(0,0,0,.08)),inset 0 1px 0 rgba(255,255,255,.7)}
+.log{background-color:transparent}
+#bar{border-top:1px solid var(--glass-edge)}
+#bar>button{border:1px solid var(--glass-edge);box-shadow:inset 0 1px 0 var(--glass-hi),0 4px 12px rgba(0,0,0,.05)}
+#tabs{border-radius:27px;min-height:66px}
+#tabs button{min-height:52px}
+#tabs .sel{border:1px solid color-mix(in srgb,var(--accent) 28%,var(--glass-edge));box-shadow:inset 0 1px 0 var(--glass-hi),0 4px 12px color-mix(in srgb,var(--accent) 16%,transparent)}
+.ava{border:1px solid rgba(255,255,255,.52);box-shadow:0 6px 16px rgba(0,0,0,.16),inset 0 1px 2px rgba(255,255,255,.56)}
+.hero{border-radius:34px}
+.card{border-radius:30px}
+#themes .theme-choice{border:1px solid rgba(255,255,255,.56);box-shadow:0 6px 18px rgba(0,0,0,.08),inset 0 1px 0 rgba(255,255,255,.68)}
+#themes .theme-choice.active{outline:2px solid var(--accent);outline-offset:2px}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(max-width:600px){header{padding-left:13px;padding-right:13px}#bar{gap:6px}#tabs{width:calc(100% - 22px)}}
+@media(prefers-reduced-motion:reduce){body:before,body:after{animation:none!important}*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+
+</head>
 <body><canvas id="liquid-trail" aria-hidden="true"></canvas>
 <header><button id="back" hidden>←</button><div class="ava" id="ava">M</div><div id="head-info" style="flex:1;min-width:0;cursor:pointer"><b id="who">TikaGram</b><span id="status">не в сети</span></div><button type="button" id="call-audio" class="call-head" hidden aria-label="Аудиозвонок" title="Позвонить">☎</button><button type="button" id="call-video" class="call-head" hidden aria-label="Видеозвонок" title="Видеозвонок">▣</button></header>
 <form id="login">
