@@ -393,8 +393,11 @@ details .card{margin-top:8px}
 .prem .hero{background:linear-gradient(90deg,#6a3df0,#d9469b,#f0a030,#d9469b,#6a3df0);background-size:200% 100%;animation:flow 6s linear infinite}
 
 #snow-layer{position:fixed;inset:0;z-index:4;overflow:hidden;pointer-events:none;contain:strict}
-.snowflake{position:absolute;top:-24px;color:rgba(255,255,255,.94);text-shadow:0 1px 5px rgba(70,105,145,.45);font-weight:400;user-select:none;animation:snowfall linear infinite}
+.snowflake{position:absolute;top:-24px;color:rgba(255,255,255,.94);text-shadow:0 1px 5px rgba(70,105,145,.45);font-weight:400;user-select:none;will-change:transform;animation:snowfall linear forwards}
+.snowflake.resting{position:absolute;top:-8px!important;z-index:3;animation:none!important;pointer-events:none;filter:drop-shadow(0 1px 2px #7188a966)}
+.snowflake.slipping{position:fixed!important;z-index:8;animation:snow-slip .72s ease-in forwards!important}
 @keyframes snowfall{to{transform:translate3d(34px,110vh,0) rotate(360deg)}}
+@keyframes snow-slip{to{transform:translate3d(28px,90px,0) rotate(240deg);opacity:0}}
 
 /* Keyframes */
 @keyframes msgInLeft{
@@ -1336,21 +1339,46 @@ try { me = JSON.parse(localStorage.getItem('profile')) || {}; } catch { me = {};
 $('user').value = me.user || '';
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const write = (k,v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+let snowSpawnTimer=null;
+function snowEnabled(){return read("snow")!==false&&$("chat")&&!$("chat").hidden&&!!cur;}
 function renderSnow(){
-  const layer=$("snow-layer");
-  if(!layer)return;
+  const layer=$("snow-layer");if(!layer)return;
   layer.replaceChildren();
-  if(read("snow")===false || !$("chat") || $("chat").hidden)return;
-  for(let i=0;i<34;i++){
-    const f=document.createElement("span");
-    f.className="snowflake";f.textContent="❄";
-    f.style.left=(Math.random()*100)+"%";
-    f.style.fontSize=(8+Math.random()*13)+"px";
-    f.style.animationDuration=(9+Math.random()*13)+"s";
-    f.style.animationDelay=(-Math.random()*20)+"s";
-    layer.append(f);
-  }
+  if(!snowEnabled()){if(snowSpawnTimer){clearInterval(snowSpawnTimer);snowSpawnTimer=null;}return;}
+  for(let i=0;i<18;i++)spawnSnowflake(true);
+  if(!snowSpawnTimer)snowSpawnTimer=setInterval(()=>{if(!snowEnabled()){clearInterval(snowSpawnTimer);snowSpawnTimer=null;return;}spawnSnowflake(false);},260);
 }
+function spawnSnowflake(initial){
+  const layer=$("snow-layer"),log=cur&&chats.get(cur)?.log;
+  if(!layer||!log||!snowEnabled())return;
+  const f=document.createElement("span");f.className="snowflake";f.textContent=Math.random()>.75?"✻":"❄";
+  f.style.left=(Math.random()*100)+"vw";f.style.fontSize=(8+Math.random()*12)+"px";
+  f.style.animationDuration=(5+Math.random()*5)+"s";
+  if(initial)f.style.animationDelay=(-Math.random()*5)+"s";
+  layer.append(f);
+  const started=performance.now(),duration=parseFloat(f.style.animationDuration)*1000;
+  const probe=setInterval(()=>{
+    if(!f.isConnected){clearInterval(probe);return;}
+    if(!snowEnabled()){f.remove();clearInterval(probe);return;}
+    const r=f.getBoundingClientRect();
+    const target=[...log.querySelectorAll(".m")].find(b=>{const q=b.getBoundingClientRect();return r.bottom>=q.top-3&&r.bottom<=q.top+15&&r.left>q.left-8&&r.left<q.right+8;});
+    if(target){
+      clearInterval(probe);const q=target.getBoundingClientRect();
+      f.classList.add("resting");f.style.left=Math.max(3,Math.min(q.width-8,r.left-q.left))+"px";
+      f.style.top=Math.max(-7,r.bottom-q.top-5)+"px";target.append(f);
+    }else if(performance.now()-started>duration+500){clearInterval(probe);f.remove();}
+  },70);
+  f.addEventListener("animationend",()=>{clearInterval(probe);if(f.parentElement===layer)f.remove();},{once:true});
+}
+document.addEventListener("scroll",e=>{
+  const log=e.target;if(!log?.classList?.contains("log"))return;
+  log.querySelectorAll(".snowflake.resting").forEach(f=>{
+    const r=f.getBoundingClientRect();f.classList.remove("resting");f.classList.add("slipping");
+    f.style.left=r.left+"px";f.style.top=r.top+"px";$("snow-layer").append(f);
+    f.addEventListener("animationend",()=>f.remove(),{once:true});
+  });
+},true);
+
 async function digest(text){
   const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2,'0')).join('');
