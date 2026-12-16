@@ -1,0 +1,1168 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>TikaGram · iOS 27 Liquid Glass</title>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#dce9f7;--dot:#b8cde6;--fg:#0f1923;--muted:#586b7e;
+  --card:rgba(255,255,255,.46);--card-solid:#ffffff;--me:rgba(205,248,182,.64);--me-fg:#0f1923;
+  --accent:#1f82e6;--danger:#ff3b5c;
+  --glass-bg:rgba(255,255,255,.38);
+  --glass-hi:rgba(255,255,255,.78);
+  --glass-edge:rgba(255,255,255,.68);
+  --glass-rim:rgba(255,255,255,.22);
+  --glass-tint:rgba(120,190,255,.12);
+  --shadow:0 18px 44px rgba(15,25,35,.10),0 2px 8px rgba(15,25,35,.05);
+  --fs:15px;
+  --mx:50%;--my:50%;
+  --spring:cubic-bezier(.22,1.38,.36,1);
+  --smooth:cubic-bezier(.22,1,.36,1);
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    color-scheme:dark;
+    --bg:#070d16;--dot:#17273b;--fg:#f2f7fc;--muted:#8fa2b6;
+    --card:rgba(24,36,54,.44);--card-solid:#141f2f;--me:rgba(44,120,198,.46);--me-fg:#ffffff;
+    --accent:#4da6ff;--danger:#ff4d6d;
+    --glass-bg:rgba(18,28,44,.42);
+    --glass-hi:rgba(255,255,255,.26);
+    --glass-edge:rgba(255,255,255,.20);
+    --glass-rim:rgba(125,195,255,.14);
+    --glass-tint:rgba(77,166,255,.10);
+    --shadow:0 22px 54px rgba(0,0,0,.52),0 2px 10px rgba(0,0,0,.35);
+  }
+}
+
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;height:100dvh;margin:0}
+body{
+  position:relative;isolation:isolate;
+  background:var(--bg);color:var(--fg);
+  font:var(--fs)/1.44 -apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,Arial,sans-serif;
+  display:flex;flex-direction:column;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  overflow:hidden;
+  transition:background-color .45s var(--smooth),color .3s var(--smooth);
+}
+
+/* Живые переливающиеся обои iOS 27 под стеклом */
+body:before,body:after{
+  content:"";position:fixed;z-index:-2;pointer-events:none;border-radius:48%;
+  will-change:transform,background-position;mix-blend-mode:screen;
+}
+body:before{
+  width:116vmax;height:108vmax;left:-34vmax;top:-34vmax;opacity:.46;filter:blur(78px);
+  background:
+    radial-gradient(ellipse at 28% 34%,rgba(42,235,178,.88) 0%,transparent 44%),
+    radial-gradient(ellipse at 68% 28%,rgba(64,158,255,.78) 0%,transparent 43%),
+    radial-gradient(ellipse at 58% 72%,rgba(168,94,255,.72) 0%,transparent 46%),
+    radial-gradient(ellipse at 25% 78%,rgba(255,96,174,.52) 0%,transparent 40%);
+  background-size:150% 150%;animation:auroraFlow 26s ease-in-out infinite alternate;
+}
+body:after{
+  width:104vmax;height:104vmax;right:-36vmax;bottom:-46vmax;opacity:.38;filter:blur(90px);
+  background:
+    radial-gradient(ellipse at 36% 30%,rgba(34,224,214,.80) 0%,transparent 44%),
+    radial-gradient(ellipse at 70% 58%,rgba(116,255,96,.62) 0%,transparent 42%),
+    radial-gradient(ellipse at 35% 76%,rgba(255,172,76,.52) 0%,transparent 40%);
+  background-size:170% 170%;animation:auroraFlowBack 32s ease-in-out infinite alternate;
+}
+
+/* Универсальный Liquid Glass материал */
+.lg-surface{
+  position:relative;overflow:hidden;
+  background:
+    radial-gradient(280px circle at var(--mx) var(--my),var(--glass-hi),transparent 65%),
+    linear-gradient(155deg,var(--glass-tint),transparent 55%),
+    var(--glass-bg);
+  backdrop-filter:blur(28px) saturate(195%) contrast(1.04);
+  -webkit-backdrop-filter:blur(28px) saturate(195%) contrast(1.04);
+  border:1px solid var(--glass-edge);
+  box-shadow:
+    var(--shadow),
+    inset 0 1px 0 var(--glass-hi),
+    inset 0 -1px 0 var(--glass-rim),
+    inset 1px 0 0 rgba(255,255,255,.16);
+}
+
+body.compact .m{padding:7px 12px 5px;font-size:calc(var(--fs) - 1px)}
+body.compact #list .row{padding:8px 12px;border-radius:22px}
+body.compact .log{gap:5px}
+
+[hidden]{display:none!important}
+button,input{font:inherit}
+button{
+  border:0;cursor:pointer;
+  transition:transform .28s var(--spring),opacity .2s ease,background-color .25s ease,box-shadow .28s var(--spring),filter .2s ease;
+}
+button:hover{transform:translateY(-1.5px) scale(1.015)}
+button:active{transform:scale(.93)!important;transition-duration:.08s}
+button:disabled{opacity:.42;cursor:default;transform:none!important}
+
+input{
+  min-width:0;border:1px solid var(--glass-edge);border-radius:22px;
+  padding:13px 16px;
+  background:
+    radial-gradient(220px circle at var(--mx) var(--my),var(--glass-hi),transparent 70%),
+    var(--card);
+  color:var(--fg);outline:none;
+  backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%);
+  box-shadow:inset 0 1px 0 var(--glass-hi),0 6px 18px rgba(0,0,0,.04);
+  transition:box-shadow .28s var(--spring),background-color .25s ease,transform .25s var(--spring),border-color .25s ease;
+}
+input:focus{
+  transform:scale(1.01);
+  border-color:color-mix(in srgb,var(--accent) 55%,var(--glass-edge));
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 26%,transparent),inset 0 1px 0 var(--glass-hi),0 10px 26px rgba(0,0,0,.09);
+}
+
+/* Шапка */
+header{
+  min-height:66px;display:flex;align-items:center;gap:12px;padding:8px 16px;
+  background:
+    radial-gradient(360px circle at var(--mx) var(--my),var(--glass-hi),transparent 65%),
+    var(--glass-bg);
+  backdrop-filter:blur(32px) saturate(200%);-webkit-backdrop-filter:blur(32px) saturate(200%);
+  border-bottom:1px solid var(--glass-edge);
+  z-index:3;box-shadow:0 6px 24px rgba(0,0,0,.05),inset 0 -1px 0 var(--glass-rim);
+  animation:slideDown .42s var(--smooth);
+}
+header b{display:block;font-size:16.5px;font-weight:750;letter-spacing:-.2px}
+#status{display:block;color:var(--muted);font-size:12.5px;margin-top:1px}
+#status.typing{color:var(--accent);font-weight:600;animation:pulseText 1.2s ease-in-out infinite}
+#back{
+  width:40px;height:40px;border-radius:50%;
+  background:color-mix(in srgb,var(--accent) 16%,var(--glass-bg));
+  border:1px solid var(--glass-edge);
+  box-shadow:inset 0 1px 0 var(--glass-hi),0 4px 12px rgba(0,0,0,.06);
+  color:var(--accent);font-size:22px;padding:0;flex:none;display:grid;place-items:center;
+}
+#back:hover{transform:translateX(-3px) scale(1.06)}
+
+.ava{
+  width:46px;height:46px;flex:none;border-radius:50%;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent),#7c4dff 45%));
+  background-size:cover;background-position:center;
+  color:#fff;font-size:19px;font-weight:700;overflow:hidden;
+  border:1px solid rgba(255,255,255,.55);
+  box-shadow:0 6px 16px rgba(0,0,0,.16),inset 0 1px 2px rgba(255,255,255,.65);
+  transition:transform .32s var(--spring),box-shadow .3s ease;
+}
+.ava:hover{transform:scale(1.07) rotate(-2deg)}
+
+/* Авторизация */
+#login{
+  width:min(390px,calc(100% - 32px));margin:auto;display:grid;gap:13px;
+  padding:30px 24px;border-radius:36px;
+  background:
+    radial-gradient(320px circle at var(--mx) var(--my),var(--glass-hi),transparent 65%),
+    var(--glass-bg);
+  backdrop-filter:blur(32px) saturate(200%);-webkit-backdrop-filter:blur(32px) saturate(200%);
+  border:1px solid var(--glass-edge);
+  box-shadow:var(--shadow),inset 0 1px 0 var(--glass-hi);
+  animation:popIn .52s var(--spring);
+}
+#login:before{
+  content:"TikaGram";font-size:32px;font-weight:850;letter-spacing:-1px;text-align:center;margin-bottom:4px;
+  background:linear-gradient(135deg,var(--accent),#9b59b6,var(--accent));background-size:200% auto;
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  animation:flow 4s linear infinite;
+}
+#login button{
+  background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent),#5856d6 38%));
+  color:#fff;border-radius:22px;padding:14px 18px;font-weight:700;
+  border:1px solid rgba(255,255,255,.45);
+  box-shadow:0 10px 24px color-mix(in srgb,var(--accent) 34%,transparent),inset 0 1px 0 rgba(255,255,255,.55);
+}
+
+/* Страницы */
+.page{
+  flex:1;min-height:0;overflow-y:auto;padding:14px max(14px,calc(50% - 380px));
+  display:flex;flex-direction:column;gap:12px;
+  animation:pageReveal .36s var(--smooth);
+}
+.page > *{animation:staggerUp .4s var(--spring) backwards}
+.page > *:nth-child(1){animation-delay:.02s}
+.page > *:nth-child(2){animation-delay:.05s}
+.page > *:nth-child(3){animation-delay:.08s}
+.page > *:nth-child(4){animation-delay:.11s}
+.page > *:nth-child(n+5){animation-delay:.14s}
+
+#list{padding-top:12px;padding-bottom:20px;gap:10px}
+#search{border-radius:24px;padding:12px 18px;width:100%;min-height:50px}
+#add{display:flex;align-items:stretch;gap:7px;padding:2px 0 6px;width:100%;min-width:0}
+#add input{width:0;min-width:0;flex:1 1 0;border-radius:22px;padding:12px 14px;font-size:14px}
+#add button{
+  flex:0 0 auto;border-radius:22px;padding:0 15px;background:var(--accent);color:#fff;font-weight:700;font-size:14px;
+  border:1px solid rgba(255,255,255,.4);
+  box-shadow:0 8px 18px color-mix(in srgb,var(--accent) 28%,transparent),inset 0 1px 0 rgba(255,255,255,.5);
+}
+#look{
+  width:44px!important;min-width:44px!important;padding:0!important;display:grid;place-items:center;
+  background:var(--glass-bg)!important;color:var(--fg)!important;border:1px solid var(--glass-edge)!important;
+  box-shadow:inset 0 1px 0 var(--glass-hi),0 4px 12px rgba(0,0,0,.05)!important;
+}
+#look:before{
+  content:"";width:20px;height:20px;background:currentColor;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='10.8' cy='10.8' r='6.8' fill='none' stroke='black' stroke-width='2'/%3E%3Cpath d='m16 16 5 5' stroke='black' stroke-width='2'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+#add #invite.invite-btn{
+  flex:0 0 46px;width:46px;height:46px;min-height:46px;padding:0!important;border-radius:50%;
+  display:grid;place-items:center;font-size:28px;line-height:1;font-weight:400;
+  background:color-mix(in srgb,var(--accent) 18%,var(--glass-bg))!important;color:var(--accent)!important;
+  border:1px solid var(--glass-edge);box-shadow:inset 0 1px 0 var(--glass-hi)!important;
+}
+
+/* Элементы списка чатов */
+#list .row{
+  display:flex;align-items:center;gap:13px;width:100%;padding:11px 14px;
+  background:
+    radial-gradient(240px circle at var(--mx) var(--my),var(--glass-hi),transparent 65%),
+    var(--glass-bg);
+  backdrop-filter:blur(24px) saturate(185%);-webkit-backdrop-filter:blur(24px) saturate(185%);
+  border:1px solid var(--glass-edge);
+  color:var(--fg);text-align:left;border-radius:26px;
+  box-shadow:0 6px 20px rgba(0,0,0,.05),inset 0 1px 0 var(--glass-hi);
+}
+#list .row:hover{
+  transform:translateX(4px) scale(1.01);
+  box-shadow:0 12px 28px rgba(0,0,0,.10),inset 0 1px 0 var(--glass-hi);
+}
+#list .row .ava{width:52px;height:52px}
+.saved-row{
+  border-color:color-mix(in srgb,var(--accent) 42%,var(--glass-edge))!important;
+  background:
+    radial-gradient(240px circle at var(--mx) var(--my),var(--glass-hi),transparent 65%),
+    color-mix(in srgb,var(--accent) 11%,var(--glass-bg))!important;
+}
+.row>div{min-width:0;flex:1}
+.row b{display:block;font-size:15.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row small{display:block;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+
+/* Окно чата */
+#chat{flex:1;min-height:0;display:flex;flex-direction:column;animation:chatSlideIn .35s var(--smooth)}
+#logs{flex:1;min-height:0;display:flex;flex-direction:column}
+.log{
+  flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  padding:16px max(12px,calc(50% - 410px)) 20px;display:flex;flex-direction:column;gap:9px;
+  background-color:transparent;
+  background-image:radial-gradient(var(--dot) 1.35px,transparent 1.6px);
+  background-size:24px 24px;
+  animation:bgDrift 42s linear infinite;
+}
+
+/* Пузыри сообщений: стеклянные капсулы с преломлением */
+.m{
+  position:relative;flex-shrink:0;align-self:flex-start;max-width:min(82%,520px);
+  padding:10px 15px 7px;
+  background:
+    radial-gradient(190px circle at var(--mx) var(--my),var(--glass-hi),transparent 70%),
+    var(--card);
+  backdrop-filter:blur(24px) saturate(185%);-webkit-backdrop-filter:blur(24px) saturate(185%);
+  border:1px solid var(--glass-edge);
+  color:var(--fg);border-radius:24px 24px 24px 8px;overflow-wrap:anywhere;white-space:pre-wrap;
+  box-shadow:0 8px 22px rgba(0,0,0,.06),inset 0 1px 0 var(--glass-hi);
+  font-size:var(--fs);cursor:pointer;
+  transform-origin:bottom left;
+  animation:msgInLeft .36s var(--spring);
+}
+.m:hover{transform:scale(1.015)}
+.m:active{transform:scale(.96)}
+.m.mine{
+  align-self:flex-end;
+  background:
+    radial-gradient(190px circle at var(--mx) var(--my),rgba(255,255,255,.55),transparent 70%),
+    linear-gradient(135deg,var(--me),color-mix(in srgb,var(--me),var(--accent) 20%));
+  color:var(--me-fg);
+  border-color:rgba(255,255,255,.52);
+  border-radius:24px 24px 8px 24px;
+  box-shadow:0 10px 24px color-mix(in srgb,var(--accent) 18%,rgba(0,0,0,.08)),inset 0 1px 0 rgba(255,255,255,.72);
+  transform-origin:bottom right;
+  animation:msgInRight .36s var(--spring);
+}
+.m.v{background:none!important;backdrop-filter:none;border:0;box-shadow:none;padding:0}
+.m time{display:block;text-align:right;font-size:10.5px;opacity:.68;margin:4px 0 0 10px}
+.m.v time{
+  background:var(--glass-bg);backdrop-filter:blur(14px);border:1px solid var(--glass-edge);
+  padding:3px 9px;border-radius:12px;display:inline-block;float:right;margin-top:6px;
+}
+.m img{max-width:100%;max-height:400px;display:block;border-radius:18px;object-fit:contain}
+.m audio{width:min(250px,100%);display:block;height:38px}
+.m video{width:min(250px,100%);height:auto;max-height:360px;display:block;border-radius:18px}
+.m.v video{
+  width:220px;height:220px;object-fit:cover;border-radius:50%;cursor:pointer;
+  border:2px solid rgba(255,255,255,.65);
+  box-shadow:0 10px 30px rgba(0,0,0,.24),inset 0 1px 3px rgba(255,255,255,.5);
+  transition:width .42s var(--spring),height .42s var(--spring),box-shadow .35s ease;
+}
+.m.v video.playing{
+  width:min(275px,76vw);height:min(275px,76vw);
+  box-shadow:0 16px 42px color-mix(in srgb,var(--accent) 45%,rgba(0,0,0,.35));
+}
+
+/* Нижняя панель ввода */
+#bar{
+  display:flex;align-items:center;gap:7px;padding:9px max(12px,calc(50% - 410px));
+  background:
+    radial-gradient(360px circle at var(--mx) var(--my),var(--glass-hi),transparent 65%),
+    var(--glass-bg);
+  backdrop-filter:blur(32px) saturate(200%);-webkit-backdrop-filter:blur(32px) saturate(200%);
+  border-top:1px solid var(--glass-edge);
+  padding-bottom:max(9px,env(safe-area-inset-bottom));
+  box-shadow:0 -8px 26px rgba(0,0,0,.04),inset 0 1px 0 var(--glass-hi);
+  animation:slideUp .38s var(--smooth);
+}
+#bar>button{
+  flex:none;width:42px;min-width:42px;height:42px;border-radius:50%;
+  background:var(--glass-bg);border:1px solid var(--glass-edge);
+  box-shadow:inset 0 1px 0 var(--glass-hi),0 4px 12px rgba(0,0,0,.05);
+  color:var(--accent);font-size:18px;font-weight:700;padding:0;display:grid;place-items:center;
+}
+#bar>button:hover{transform:scale(1.08) rotate(5deg)}
+#text{flex:1;border-radius:24px;padding:11px 17px}
+
+#modeToggle{
+  min-width:78px!important;width:auto!important;height:42px;padding:0 11px!important;border-radius:16px!important;
+  background:color-mix(in srgb,var(--accent) 14%,var(--glass-bg))!important;
+  color:var(--accent)!important;font-size:11px!important;font-weight:850!important;letter-spacing:.35px;
+  white-space:nowrap;touch-action:manipulation;
+}
+#modeToggle.video-mode{
+  background:linear-gradient(135deg,#7958ee,#2f80ed)!important;
+  color:#fff!important;border-color:rgba(255,255,255,.48)!important;
+  box-shadow:0 8px 22px rgba(92,94,238,.36),inset 0 1px 0 rgba(255,255,255,.55)!important;
+}
+#modeToggle.switch-pop{animation:modePop .36s var(--spring)}
+
+#act{
+  position:relative;overflow:visible;
+  width:45px!important;min-width:45px!important;height:45px!important;border-radius:50%!important;
+  background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent),#5856d6 38%))!important;
+  color:#fff!important;font-size:18px!important;
+  border:1px solid rgba(255,255,255,.5)!important;
+  box-shadow:0 8px 20px color-mix(in srgb,var(--accent) 34%,transparent),inset 0 1px 0 rgba(255,255,255,.6)!important;
+  touch-action:none;user-select:none;-webkit-user-select:none;
+}
+#act.on{background:var(--danger)!important;animation:recordBeat 1.2s ease-in-out infinite}
+
+/* Панель вкладок */
+#tabs{
+  display:flex;align-items:stretch;gap:4px;width:min(440px,calc(100% - 28px));
+  min-height:66px;max-height:74px;
+  margin:6px auto max(8px,env(safe-area-inset-bottom));padding:5px;
+  background:
+    radial-gradient(280px circle at var(--mx) var(--my),var(--glass-hi),transparent 65%),
+    var(--glass-bg);
+  backdrop-filter:blur(32px) saturate(205%);-webkit-backdrop-filter:blur(32px) saturate(205%);
+  border:1px solid var(--glass-edge);
+  border-radius:26px;
+  box-shadow:var(--shadow),inset 0 1px 0 var(--glass-hi);
+  animation:slideUp .44s var(--spring);
+}
+#tabs button{
+  flex:1;min-width:0;min-height:54px;background:transparent;color:var(--muted);border-radius:21px;
+  padding:5px 4px;font-size:11.5px;font-weight:650;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;white-space:nowrap;
+}
+#tabs button i{display:grid;place-items:center;width:24px;height:24px;font-size:19px;font-style:normal;transition:transform .32s var(--spring)}
+#tabs .sel{
+  background:color-mix(in srgb,var(--accent) 18%,var(--glass-bg));
+  color:var(--accent);font-weight:750;
+  border:1px solid color-mix(in srgb,var(--accent) 28%,var(--glass-edge));
+  box-shadow:inset 0 1px 0 var(--glass-hi),0 4px 12px color-mix(in srgb,var(--accent) 16%,transparent);
+}
+#tabs .sel i{transform:translateY(-1px) scale(1.12)}
+
+/* Профиль и настройки */
+.hero{
+  display:flex;flex-direction:column;align-items:center;gap:7px;padding:30px 16px 24px;
+  color:#fff;
+  background:
+    radial-gradient(circle at 50% 20%,rgba(255,255,255,.38),transparent 62%),
+    linear-gradient(135deg,var(--accent),#7c4dff);
+  border:1px solid rgba(255,255,255,.45);
+  border-radius:34px;text-shadow:0 1px 8px rgba(0,0,0,.35);
+  box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.65);
+}
+.hero h2{margin:6px 0 0;font-size:25px;font-weight:800}
+#myava{width:108px;height:108px;font-size:38px;cursor:pointer}
+
+.card{
+  padding:6px 18px;
+  background:
+    radial-gradient(280px circle at var(--mx) var(--my),var(--glass-hi),transparent 65%),
+    var(--glass-bg);
+  backdrop-filter:blur(26px) saturate(190%);-webkit-backdrop-filter:blur(26px) saturate(190%);
+  border:1px solid var(--glass-edge);
+  border-radius:30px;display:flex;flex-direction:column;
+  box-shadow:var(--shadow),inset 0 1px 0 var(--glass-hi);
+}
+.card button{
+  background:transparent;color:var(--accent);text-align:left;padding:15px 0;
+  border-bottom:1px solid color-mix(in srgb,var(--fg) 8%,transparent);border-radius:0;font-weight:650;
+}
+.card button:hover{transform:translateX(5px)}
+.card input{
+  background:transparent;box-shadow:none;backdrop-filter:none;border:0;
+  border-bottom:1px solid color-mix(in srgb,var(--fg) 8%,transparent);border-radius:0;padding:15px 0;
+}
+.card input:focus{transform:none;box-shadow:none}
+.card>:last-child{border-bottom:0}
+#stats{padding:15px 4px;text-align:center;color:var(--muted);font-size:13.5px;font-weight:650}
+
+#themes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.theme-choice{
+  position:relative;overflow:hidden;min-height:74px;padding:12px;border-radius:22px;
+  display:flex;align-items:center;gap:10px;
+  border:1px solid rgba(255,255,255,.55);
+  box-shadow:0 6px 18px rgba(0,0,0,.08),inset 0 1px 0 rgba(255,255,255,.7);
+  text-align:left;
+}
+.theme-choice.active{outline:2.5px solid var(--accent);outline-offset:2px;transform:translateY(-2px)}
+.theme-dots{display:flex;flex-direction:column;gap:4px;flex:none}
+.theme-dots i{width:26px;height:13px;border-radius:8px;display:block;border:1px solid rgba(255,255,255,.55)}
+.theme-choice strong{font-size:13px;letter-spacing:.1px}
+
+summary{
+  padding:16px 18px;
+  background:
+    radial-gradient(260px circle at var(--mx) var(--my),var(--glass-hi),transparent 65%),
+    var(--glass-bg);
+  backdrop-filter:blur(26px) saturate(190%);-webkit-backdrop-filter:blur(26px) saturate(190%);
+  border:1px solid var(--glass-edge);
+  border-radius:28px;font-weight:700;cursor:pointer;list-style:none;
+  box-shadow:var(--shadow),inset 0 1px 0 var(--glass-hi);
+  display:flex;align-items:center;justify-content:space-between;
+}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"⌄";font-size:18px;opacity:.55;transition:transform .32s var(--spring)}
+details[open] summary:after{transform:rotate(180deg)}
+details[open] > *:not(summary){animation:accordionOpen .35s var(--spring)}
+details .card{margin-top:8px}
+
+#settings>button{
+  padding:16px 18px;border-radius:28px;
+  background:
+    radial-gradient(260px circle at var(--mx) var(--my),var(--glass-hi),transparent 65%),
+    var(--glass-bg);
+  backdrop-filter:blur(26px) saturate(190%);-webkit-backdrop-filter:blur(26px) saturate(190%);
+  border:1px solid var(--glass-edge);
+  color:var(--fg);text-align:left;font-weight:650;
+  box-shadow:var(--shadow),inset 0 1px 0 var(--glass-hi);
+}
+#wipe{color:var(--danger)!important}
+#settings label{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;
+  border-bottom:1px solid color-mix(in srgb,var(--fg) 8%,transparent);font-weight:500;
+}
+#settings label:last-child{border-bottom:0}
+#settings input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent);box-shadow:none;border:0;cursor:pointer}
+#settings input[type=range]{box-shadow:none;padding:0;background:transparent;border:0}
+
+/* Оверлей записи и шторка */
+#over{
+  position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:18px;
+  background:rgba(8,14,24,.74);
+  backdrop-filter:blur(28px) saturate(180%);-webkit-backdrop-filter:blur(28px) saturate(180%);
+  color:#fff;animation:fadeIn .26s var(--smooth);
+}
+#ring{
+  width:292px;height:292px;border-radius:50%;padding:6px;
+  background:conic-gradient(var(--accent) calc(var(--p,0)*1%),rgba(255,255,255,.22) 0);
+  box-shadow:0 16px 44px rgba(0,0,0,.45);
+  animation:popIn .4s var(--spring);
+}
+#live{width:280px;height:280px;border-radius:50%;object-fit:cover;display:block;transform:scaleX(-1)}
+#over .btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+#over .btns button{
+  padding:12px 20px;border-radius:24px;
+  background:rgba(255,255,255,.16);backdrop-filter:blur(16px);
+  border:1px solid rgba(255,255,255,.32);color:#fff;font-weight:700;
+}
+
+#sheet{
+  position:fixed;inset:auto 0 0;max-height:86%;overflow:auto;z-index:8;
+  width:min(540px,100%);margin:0 auto;
+  background:
+    radial-gradient(320px circle at var(--mx) var(--my),var(--glass-hi),transparent 65%),
+    var(--glass-bg);
+  backdrop-filter:blur(34px) saturate(210%);-webkit-backdrop-filter:blur(34px) saturate(210%);
+  border:1px solid var(--glass-edge);border-bottom:0;
+  border-radius:34px 34px 0 0;box-shadow:0 -14px 48px rgba(0,0,0,.28),inset 0 1px 0 var(--glass-hi);
+  padding:24px 20px max(24px,env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;
+  animation:sheetUp .38s var(--spring);
+}
+#sheet>button:last-child{
+  background:color-mix(in srgb,var(--fg) 10%,var(--glass-bg));
+  border:1px solid var(--glass-edge);color:var(--fg);
+  padding:13px 26px;border-radius:20px;font-weight:700;
+}
+.attach-choice{
+  width:100%;display:flex;align-items:center;gap:14px;padding:15px 18px;border-radius:22px;
+  background:var(--glass-bg);border:1px solid var(--glass-edge);color:var(--fg);font-weight:700;text-align:left;
+}
+
+#snow-layer{position:fixed;inset:0;z-index:4;overflow:hidden;pointer-events:none;contain:strict}
+.snowflake{position:absolute;top:-24px;color:rgba(255,255,255,.94);text-shadow:0 1px 5px rgba(70,105,145,.45);user-select:none;animation:snowfall linear infinite}
+#liquid-trail{position:fixed;inset:0;width:100%;height:100%;z-index:20;pointer-events:none;mix-blend-mode:screen;opacity:.75}
+
+@keyframes snowfall{to{transform:translate3d(34px,110vh,0) rotate(360deg)}}
+@keyframes msgInLeft{from{opacity:0;transform:translate(-18px,12px) scale(.86)}to{opacity:1;transform:none}}
+@keyframes msgInRight{from{opacity:0;transform:translate(18px,12px) scale(.86)}to{opacity:1;transform:none}}
+@keyframes pageReveal{from{opacity:0;transform:scale(.97) translateY(8px)}to{opacity:1;transform:none}}
+@keyframes staggerUp{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes chatSlideIn{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+@keyframes sheetUp{from{opacity:0;transform:translateY(100%)}to{opacity:1;transform:none}}
+@keyframes popIn{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:none}}
+@keyframes accordionOpen{from{opacity:0;transform:translateY(-8px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes slideDown{from{opacity:0;transform:translateY(-100%)}to{opacity:1;transform:none}}
+@keyframes slideUp{from{opacity:0;transform:translateY(32px)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes modePop{0%{transform:scale(.84) rotate(-4deg)}65%{transform:scale(1.08) rotate(2deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes recordBeat{0%,100%{transform:scale(1)}50%{transform:scale(1.075)}}
+@keyframes pulseText{0%,100%{opacity:.55}50%{opacity:1}}
+@keyframes bgDrift{from{background-position:0 0}to{background-position:240px 240px}}
+@keyframes flow{to{background-position:200% 0}}
+@keyframes auroraFlow{
+  0%{transform:translate3d(-3vw,2vh,0) rotate(-8deg) scale(.9);background-position:0% 20%}
+  50%{transform:translate3d(8vw,7vh,0) rotate(12deg) scale(1.12);background-position:70% 80%}
+  100%{transform:translate3d(2vw,-5vh,0) rotate(-3deg) scale(1.02);background-position:100% 35%}
+}
+@keyframes auroraFlowBack{
+  0%{transform:translate3d(4vw,-3vh,0) rotate(6deg) scale(.95);background-position:15% 85%}
+  50%{transform:translate3d(-7vw,-6vh,0) rotate(-10deg) scale(1.08);background-position:80% 25%}
+  100%{transform:translate3d(-2vw,4vh,0) rotate(4deg) scale(1);background-position:50% 60%}
+}
+
+@media(prefers-reduced-motion:reduce){
+  *,*:before,*:after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<div id="snow-layer" aria-hidden="true"></div>
+<canvas id="liquid-trail" aria-hidden="true"></canvas>
+
+<header id="top-bar" hidden>
+  <button id="back" type="button" aria-label="Назад" hidden>‹</button>
+  <div id="head-info" style="display:flex;align-items:center;gap:12px;flex:1;min-width:0">
+    <div class="ava" id="head-ava">T</div>
+    <div style="min-width:0;flex:1">
+      <b id="title">TikaGram</b>
+      <span id="status">онлайн</span>
+    </div>
+  </div>
+</header>
+
+<form id="login" autocomplete="off">
+  <input id="nick" type="text" placeholder="Твой никнейм" required>
+  <button type="submit">Войти</button>
+</form>
+
+<main class="page" id="list" hidden>
+  <input id="search" type="search" placeholder="Поиск чатов">
+  <div id="add">
+    <input id="new-chat" type="text" placeholder="Новый чат или @юзер">
+    <button id="create-chat" type="button">Создать</button>
+    <button id="look" type="button" aria-label="Найти"></button>
+    <button id="invite" class="invite-btn" type="button" aria-label="Поделиться">+</button>
+  </div>
+  <div id="chats-container" style="display:flex;flex-direction:column;gap:10px"></div>
+</main>
+
+<section id="chat" hidden>
+  <div id="logs">
+    <div class="log" id="log"></div>
+  </div>
+  <form id="bar">
+    <button id="attach" type="button" aria-label="Вложение">+</button>
+    <input id="text" type="text" placeholder="Сообщение..." autocomplete="off">
+    <button id="modeToggle" type="button">АУДИО</button>
+    <button id="act" type="button" aria-label="Отправить или записать">➤</button>
+  </form>
+</section>
+
+<section class="page" id="profile" hidden>
+  <div class="hero">
+    <div class="ava" id="myava">M</div>
+    <h2 id="prof-name">Пользователь</h2>
+  </div>
+  <div class="card">
+    <input id="edit-name" type="text" placeholder="Имя профиля">
+    <button id="save-name" type="button">Сохранить имя</button>
+    <div id="stats">Отправлено сообщений: 0</div>
+  </div>
+</section>
+
+<section class="page" id="settings" hidden>
+  <details open>
+    <summary>Liquid Glass и темы</summary>
+    <div class="card">
+      <div id="themes"></div>
+    </div>
+  </details>
+  <details>
+    <summary>Интерфейс и эффекты</summary>
+    <div class="card">
+      <label>Компактный режим <input id="compact-toggle" type="checkbox"></label>
+      <label>Снег <input id="snow-toggle" type="checkbox" checked></label>
+      <label>Размер шрифта <input id="font-size" type="range" min="13" max="19" value="15"></label>
+    </div>
+  </details>
+  <button id="wipe" type="button">Сбросить локальные данные</button>
+</section>
+
+<nav id="tabs" hidden>
+  <button type="button" data-tab="list" class="sel"><i>💬</i>Чаты</button>
+  <button type="button" data-tab="profile"><i>👤</i>Профиль</button>
+  <button type="button" data-tab="settings"><i>⚙️</i>Настройки</button>
+</nav>
+
+<div id="over" hidden>
+  <div id="ring"><video id="live" autoplay muted playsinline></video></div>
+  <div id="timer">00:00</div>
+  <div class="btns">
+    <button id="cancel-rec" type="button">Отмена</button>
+    <button id="send-rec" type="button">Отправить</button>
+  </div>
+</div>
+
+<div id="sheet" hidden>
+  <div id="sheet-body" style="width:100%;display:flex;flex-direction:column;gap:10px"></div>
+  <button id="close-sheet" type="button">Закрыть</button>
+</div>
+
+<input id="file-picker" type="file" accept="image/*,video/*,audio/*" hidden>
+
+<script>
+const state = {
+  user: localStorage.getItem('tg_user') || '',
+  themeId: localStorage.getItem('tg_theme') || 'sky',
+  snow: localStorage.getItem('tg_snow') !== '0',
+  tab: 'list',
+  activeChat: null,
+  recordMode: 'audio',
+  recording: false,
+  recSec: 0,
+  recTimer: null,
+  mediaStream: null,
+  mediaRecorder: null,
+  chunks: [],
+  chats: JSON.parse(localStorage.getItem('tg_chats') || '[{"id":"saved","title":"Избранное","last":"Заметки и медиа","saved":true},{"id":"general","title":"Общий чат","last":"Liquid Glass готов к работе"}]'),
+  messages: JSON.parse(localStorage.getItem('tg_msgs') || '{"saved":[],"general":[{"id":"1","text":"Привет! Введи текст, прикрепи файл или переключи АУДИО / КРУЖОК.","mine":false,"time":"12:00"}]}')
+};
+
+const THEMES = [
+  { id: 'sky', name: 'Акварель 27', bg: '#dce9f7', accent: '#1f82e6', me: 'rgba(205,248,182,.64)' },
+  { id: 'mint', name: 'Мята стекло', bg: '#dcf4ec', accent: '#0d966e', me: 'rgba(182,245,222,.68)' },
+  { id: 'sunset', name: 'Закат блик', bg: '#fae6e2', accent: '#e05242', me: 'rgba(255,214,200,.70)' },
+  { id: 'violet', name: 'Неон призма', bg: '#e8e2fc', accent: '#6854e8', me: 'rgba(216,208,255,.70)' }
+];
+
+const $ = (id) => document.getElementById(id);
+
+function saveState() {
+  localStorage.setItem('tg_user', state.user);
+  localStorage.setItem('tg_theme', state.themeId);
+  localStorage.setItem('tg_snow', state.snow ? '1' : '0');
+  localStorage.setItem('tg_chats', JSON.stringify(state.chats));
+  localStorage.setItem('tg_msgs', JSON.stringify(state.messages));
+}
+
+function nowTime() {
+  return new Date().toTimeString().slice(0, 5);
+}
+
+/* Реактивный световой блик Liquid Glass под пальцем/курсором */
+document.addEventListener('pointermove', (e) => {
+  const x = Math.round((e.clientX / Math.max(window.innerWidth, 1)) * 100);
+  const y = Math.round((e.clientY / Math.max(window.innerHeight, 1)) * 100);
+  document.documentElement.style.setProperty('--mx', x + '%');
+  document.documentElement.style.setProperty('--my', y + '%');
+}, { passive: true });
+
+/* Лёгкий жидкий след на canvas */
+(() => {
+  const canvas = $('liquid-trail');
+  const ctx = canvas.getContext('2d');
+  const drops = [];
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  document.addEventListener('pointermove', (e) => {
+    drops.push({ x: e.clientX, y: e.clientY, r: 14, alpha: 0.22 });
+    if (drops.length > 26) drops.shift();
+  }, { passive: true });
+
+  function tick() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (let i = drops.length - 1; i >= 0; i--) {
+      const d = drops[i];
+      d.r += 0.55;
+      d.alpha -= 0.009;
+      if (d.alpha <= 0) {
+        drops.splice(i, 1);
+        continue;
+      }
+      const g = ctx.createRadialGradient(d.x, d.y, 1, d.x, d.y, d.r);
+      g.addColorStop(0, `rgba(255,255,255,${d.alpha})`);
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+
+/* Снежинки */
+function initSnow() {
+  const layer = $('snow-layer');
+  layer.replaceChildren();
+  layer.hidden = !state.snow;
+  if (!state.snow) return;
+  for (let i = 0; i < 22; i++) {
+    const s = document.createElement('span');
+    s.className = 'snowflake';
+    s.textContent = '❄';
+    s.style.left = Math.random() * 100 + '%';
+    s.style.fontSize = (10 + Math.random() * 10) + 'px';
+    s.style.opacity = (0.35 + Math.random() * 0.5).toFixed(2);
+    s.style.animationDuration = (8 + Math.random() * 10) + 's';
+    s.style.animationDelay = (-Math.random() * 10) + 's';
+    layer.appendChild(s);
+  }
+}
+
+function applyTheme(id) {
+  const t = THEMES.find((x) => x.id === id) || THEMES[0];
+  state.themeId = t.id;
+  document.documentElement.style.setProperty('--bg', t.bg);
+  document.documentElement.style.setProperty('--accent', t.accent);
+  document.documentElement.style.setProperty('--me', t.me);
+  document.querySelectorAll('#themes .theme-choice').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.theme === t.id);
+  });
+}
+
+function renderThemes() {
+  const box = $('themes');
+  box.replaceChildren();
+  THEMES.forEach((t) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.dataset.theme = t.id;
+    btn.className = 'theme-choice' + (state.themeId === t.id ? ' active' : '');
+    btn.style.background = t.bg;
+    btn.style.color = '#0f1923';
+
+    const dots = document.createElement('span');
+    dots.className = 'theme-dots';
+    const d1 = document.createElement('i');
+    d1.style.background = t.accent;
+    const d2 = document.createElement('i');
+    d2.style.background = '#ffffff';
+    dots.append(d1, d2);
+
+    const label = document.createElement('strong');
+    label.textContent = t.name;
+
+    btn.append(dots, label);
+    btn.addEventListener('click', () => {
+      applyTheme(t.id);
+      saveState();
+    });
+    box.appendChild(btn);
+  });
+  applyTheme(state.themeId);
+}
+
+function renderChats(filter = '') {
+  const wrap = $('chats-container');
+  wrap.replaceChildren();
+  const q = filter.trim().toLowerCase();
+  state.chats
+    .filter((c) => !q || c.title.toLowerCase().includes(q))
+    .forEach((c) => {
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'row' + (c.saved ? ' saved-row' : '');
+
+      const ava = document.createElement('div');
+      ava.className = 'ava';
+      ava.textContent = c.saved ? '★' : c.title.slice(0, 1).toUpperCase();
+
+      const info = document.createElement('div');
+      const name = document.createElement('b');
+      name.textContent = c.title;
+      const last = document.createElement('small');
+      last.textContent = c.last || 'Нет сообщений';
+      info.append(name, last);
+
+      row.append(ava, info);
+      row.addEventListener('click', () => openChat(c.id));
+      wrap.appendChild(row);
+    });
+}
+
+function renderMessages() {
+  const log = $('log');
+  log.replaceChildren();
+  const list = state.messages[state.activeChat] || [];
+  list.forEach((m) => {
+    const bubble = document.createElement('div');
+    bubble.className = 'm' + (m.mine ? ' mine' : '') + (m.kind === 'circle' ? ' v' : '');
+
+    if (m.kind === 'circle' && m.src) {
+      const vid = document.createElement('video');
+      vid.src = m.src;
+      vid.playsInline = true;
+      vid.addEventListener('click', () => {
+        if (vid.paused) {
+          vid.play();
+          vid.classList.add('playing');
+        } else {
+          vid.pause();
+          vid.classList.remove('playing');
+        }
+      });
+      vid.addEventListener('ended', () => vid.classList.remove('playing'));
+      bubble.appendChild(vid);
+    } else if (m.kind === 'audio' && m.src) {
+      const aud = document.createElement('audio');
+      aud.src = m.src;
+      aud.controls = true;
+      bubble.appendChild(aud);
+    } else if (m.kind === 'image' && m.src) {
+      const img = document.createElement('img');
+      img.src = m.src;
+      img.alt = m.text || 'Изображение';
+      bubble.appendChild(img);
+    } else {
+      const txt = document.createElement('span');
+      txt.textContent = m.text || '';
+      bubble.appendChild(txt);
+    }
+
+    const tm = document.createElement('time');
+    tm.textContent = m.time || nowTime();
+    bubble.appendChild(tm);
+    log.appendChild(bubble);
+  });
+  log.scrollTop = log.scrollHeight;
+}
+
+function syncActionButton() {
+  const hasText = $('text').value.trim().length > 0;
+  $('act').textContent = hasText ? '➤' : (state.recordMode === 'circle' ? '◉' : '🎙');
+}
+
+function switchTab(tabName) {
+  state.tab = tabName;
+  state.activeChat = null;
+  $('login').hidden = true;
+  $('top-bar').hidden = false;
+  $('tabs').hidden = false;
+  $('back').hidden = true;
+  $('list').hidden = tabName !== 'list';
+  $('profile').hidden = tabName !== 'profile';
+  $('settings').hidden = tabName !== 'settings';
+  $('chat').hidden = true;
+
+  document.querySelectorAll('#tabs button').forEach((b) => {
+    b.classList.toggle('sel', b.dataset.tab === tabName);
+  });
+
+  if (tabName === 'list') {
+    $('title').textContent = 'TikaGram';
+    $('status').textContent = `в сети как ${state.user}`;
+    renderChats($('search').value);
+  } else if (tabName === 'profile') {
+    $('title').textContent = 'Профиль';
+    $('status').textContent = 'Liquid Glass ID';
+    $('prof-name').textContent = state.user;
+    $('myava').textContent = state.user.slice(0, 1).toUpperCase();
+    $('edit-name').value = state.user;
+    const total = Object.values(state.messages).flat().filter((x) => x.mine).length;
+    $('stats').textContent = `Отправлено сообщений: ${total}`;
+  } else if (tabName === 'settings') {
+    $('title').textContent = 'Настройки';
+    $('status').textContent = 'iOS 27 Glass & тема';
+  }
+}
+
+function openChat(chatId) {
+  const chat = state.chats.find((c) => c.id === chatId);
+  if (!chat) return;
+  state.activeChat = chatId;
+  $('list').hidden = true;
+  $('profile').hidden = true;
+  $('settings').hidden = true;
+  $('tabs').hidden = true;
+  $('chat').hidden = false;
+  $('back').hidden = false;
+  $('title').textContent = chat.title;
+  $('status').textContent = 'онлайн';
+  renderMessages();
+  syncActionButton();
+}
+
+function pushMessage(payload) {
+  if (!state.activeChat) return;
+  if (!state.messages[state.activeChat]) state.messages[state.activeChat] = [];
+  const msg = { id: String(Date.now()), mine: true, time: nowTime(), ...payload };
+  state.messages[state.activeChat].push(msg);
+
+  const chat = state.chats.find((c) => c.id === state.activeChat);
+  if (chat) {
+    chat.last = msg.text || (msg.kind === 'circle' ? 'Видео-кружок' : msg.kind === 'audio' ? 'Голосовое' : 'Вложение');
+  }
+  saveState();
+  renderMessages();
+}
+
+function openSheet(items) {
+  const body = $('sheet-body');
+  body.replaceChildren();
+  items.forEach((item) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'attach-choice';
+    btn.textContent = item.label;
+    btn.addEventListener('click', () => {
+      $('sheet').hidden = true;
+      item.onClick();
+    });
+    body.appendChild(btn);
+  });
+  $('sheet').hidden = false;
+}
+
+async function startRecording() {
+  if (state.recording) return;
+  state.recording = true;
+  state.recSec = 0;
+  state.chunks = [];
+  $('timer').textContent = '00:00';
+  $('act').classList.add('on');
+
+  if (navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined') {
+    try {
+      const isCircle = state.recordMode === 'circle';
+      state.mediaStream = await navigator.mediaDevices.getUserMedia({
+        video: isCircle ? { facingMode: 'user', width: 480, height: 480 } : false,
+        audio: true
+      });
+      if (isCircle) {
+        $('live').srcObject = state.mediaStream;
+        $('over').hidden = false;
+      }
+      const recorder = new MediaRecorder(state.mediaStream);
+      state.mediaRecorder = recorder;
+      recorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) state.chunks.push(ev.data);
+      };
+      recorder.start();
+    } catch (_) {
+      state.mediaStream = null;
+      state.mediaRecorder = null;
+    }
+  }
+
+  state.recTimer = setInterval(() => {
+    state.recSec += 1;
+    const mm = String(Math.floor(state.recSec / 60)).padStart(2, '0');
+    const ss = String(state.recSec % 60).padStart(2, '0');
+    $('timer').textContent = `${mm}:${ss}`;
+    $('ring').style.setProperty('--p', Math.min(100, (state.recSec / 60) * 100));
+  }, 1000);
+}
+
+function stopRecording(send = true) {
+  if (!state.recording) return;
+  state.recording = false;
+  clearInterval(state.recTimer);
+  $('act').classList.remove('on');
+  $('over').hidden = true;
+
+  const mode = state.recordMode;
+  const dur = state.recSec;
+
+  const finalize = (blobUrl) => {
+    if (state.mediaStream) {
+      state.mediaStream.getTracks().forEach((tr) => tr.stop());
+      state.mediaStream = null;
+    }
+    state.mediaRecorder = null;
+    if (send) {
+      pushMessage({
+        kind: mode,
+        src: blobUrl || '',
+        text: blobUrl ? '' : (mode === 'circle' ? `Кружок (${dur} сек)` : `Аудио (${dur} сек)`)
+      });
+    }
+  };
+
+  if (state.mediaRecorder && state.mediaRecorder.state !== 'inactive') {
+    state.mediaRecorder.onstop = () => {
+      const mime = mode === 'circle' ? 'video/webm' : 'audio/webm';
+      const url = state.chunks.length ? URL.createObjectURL(new Blob(state.chunks, { type: mime })) : '';
+      finalize(url);
+    };
+    state.mediaRecorder.stop();
+  } else {
+    finalize('');
+  }
+}
+
+$('login').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const val = $('nick').value.trim();
+  if (!val) return;
+  state.user = val;
+  saveState();
+  switchTab('list');
+});
+
+$('back').addEventListener('click', () => {
+  stopRecording(false);
+  switchTab(state.tab || 'list');
+});
+
+document.querySelectorAll('#tabs button').forEach((btn) => {
+  btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+});
+
+$('search').addEventListener('input', (e) => renderChats(e.target.value));
+
+$('create-chat').addEventListener('click', () => {
+  const title = $('new-chat').value.trim();
+  if (!title) return;
+  const id = 'chat_' + Date.now();
+  state.chats.unshift({ id, title, last: 'Чат создан' });
+  state.messages[id] = [];
+  $('new-chat').value = '';
+  saveState();
+  renderChats($('search').value);
+});
+
+$('invite').addEventListener('click', () => {
+  const text = `Заходи в TikaGram — общаемся под ником ${state.user || 'гость'}!`;
+  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).catch(() => {});
+  openSheet([{ label: 'Текст приглашения скопирован в буфер', onClick: () => {} }]);
+});
+
+$('attach').addEventListener('click', () => {
+  openSheet([
+    {
+      label: '🖼 Выбрать фото или медиафайл',
+      onClick: () => $('file-picker').click()
+    },
+    {
+      label: '📍 Отправить метку',
+      onClick: () => pushMessage({ kind: 'text', text: '📍 Метка отправлена' })
+    }
+  ]);
+});
+
+$('file-picker').addEventListener('change', (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  if (file.type.startsWith('image/')) {
+    pushMessage({ kind: 'image', src: url, text: file.name });
+  } else if (file.type.startsWith('video/')) {
+    pushMessage({ kind: 'circle', src: url });
+  } else {
+    pushMessage({ kind: 'audio', src: url });
+  }
+  e.target.value = '';
+});
+
+$('close-sheet').addEventListener('click', () => {
+  $('sheet').hidden = true;
+});
+
+$('text').addEventListener('input', syncActionButton);
+
+$('modeToggle').addEventListener('click', () => {
+  state.recordMode = state.recordMode === 'audio' ? 'circle' : 'audio';
+  const btn = $('modeToggle');
+  btn.textContent = state.recordMode === 'audio' ? 'АУДИО' : 'КРУЖОК';
+  btn.classList.toggle('video-mode', state.recordMode === 'circle');
+  btn.classList.remove('switch-pop');
+  void btn.offsetWidth;
+  btn.classList.add('switch-pop');
+  syncActionButton();
+});
+
+$('bar').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const val = $('text').value.trim();
+  if (!val) return;
+  pushMessage({ kind: 'text', text: val });
+  $('text').value = '';
+  syncActionButton();
+});
+
+$('act').addEventListener('click', () => {
+  if ($('text').value.trim()) {
+    $('bar').dispatchEvent(new Event('submit'));
+    return;
+  }
+  if (!state.recording) startRecording();
+  else stopRecording(true);
+});
+
+$('cancel-rec').addEventListener('click', () => stopRecording(false));
+$('send-rec').addEventListener('click', () => stopRecording(true));
+
+$('save-name').addEventListener('click', () => {
+  const next = $('edit-name').value.trim();
+  if (!next) return;
+  state.user = next;
+  saveState();
+  switchTab('profile');
+});
+
+$('compact-toggle').addEventListener('change', (e) => {
+  document.body.classList.toggle('compact', e.target.checked);
+});
+
+$('snow-toggle').checked = state.snow;
+$('snow-toggle').addEventListener('change', (e) => {
+  state.snow = e.target.checked;
+  saveState();
+  initSnow();
+});
+
+$('font-size').addEventListener('input', (e) => {
+  document.documentElement.style.setProperty('--fs', e.target.value + 'px');
+});
+
+$('wipe').addEventListener('click', () => {
+  localStorage.clear();
+  location.reload();
+});
+
+renderThemes();
+initSnow();
+if (state.user) {
+  switchTab('list');
+}
+</script>
+</body>
+</html>
