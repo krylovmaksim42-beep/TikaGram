@@ -1356,7 +1356,7 @@ function spawnSnowflake(initial){
   const size=12+Math.random()*15,arm=Math.random()>.5?19:16;
   const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
   svg.setAttribute("viewBox","-24 -24 48 48");svg.setAttribute("aria-hidden","true");
-  svg.innerHTML='<defs><linearGradient id="ice-'+Math.random().toString(36).slice(2)+'" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".55" stop-color="#b9edff"/><stop offset="1" stop-color="#70bfe8"/></linearGradient></defs><g fill="none" stroke="url(#ice-'+(svg.querySelector("linearGradient")?.id||"")+' )" stroke-linecap="round" stroke-linejoin="round"></g>';
+  svg.innerHTML='<g fill="none" stroke="#d9f5ff" stroke-linecap="round" stroke-linejoin="round"></g>';
   const g=svg.querySelector("g");g.setAttribute("stroke","#d9f5ff");g.setAttribute("stroke-width","1.65");
   for(let n=0;n<6;n++){const armPath=document.createElementNS("http://www.w3.org/2000/svg","path");armPath.setAttribute("d","M0 -3 L0 -"+arm+" M0 -"+(arm*.48)+" L-4 -"+(arm*.68)+" M0 -"+(arm*.48)+" L4 -"+(arm*.68)+" M0 -"+(arm*.72)+" L-3 -"+(arm*.88)+" M0 -"+(arm*.72)+" L3 -"+(arm*.88));armPath.setAttribute("transform","rotate("+(n*60)+")");g.append(armPath);}
   const core=document.createElementNS("http://www.w3.org/2000/svg","path");core.setAttribute("d","M0 -3 L2.6 -1.5 L2.6 1.5 L0 3 L-2.6 1.5 L-2.6 -1.5 Z");core.setAttribute("fill","#eafaff");core.setAttribute("stroke","none");g.append(core);
