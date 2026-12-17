@@ -393,7 +393,8 @@ details .card{margin-top:8px}
 .prem .hero{background:linear-gradient(90deg,#6a3df0,#d9469b,#f0a030,#d9469b,#6a3df0);background-size:200% 100%;animation:flow 6s linear infinite}
 
 #snow-layer{position:fixed;inset:0;z-index:4;overflow:hidden;pointer-events:none;contain:strict}
-.snowflake{position:absolute;top:-24px;color:rgba(255,255,255,.94);text-shadow:0 1px 5px rgba(70,105,145,.45);font-weight:400;user-select:none;will-change:transform;animation:snowfall linear forwards}
+.snowflake{position:absolute;top:-24px;display:block;user-select:none;will-change:transform;animation:snowfall linear forwards;filter:drop-shadow(0 1px 2px rgba(111,194,235,.58))}
+.snowflake svg{display:block;width:100%;height:100%;overflow:visible;opacity:.96}
 .snowflake.resting{position:absolute;top:-8px!important;z-index:3;animation:none!important;pointer-events:none;filter:drop-shadow(0 1px 2px #7188a966)}
 .snowflake.slipping{position:fixed!important;z-index:8;animation:snow-slip .72s ease-in forwards!important}
 @keyframes snowfall{to{transform:translate3d(34px,110vh,0) rotate(360deg)}}
@@ -1351,8 +1352,16 @@ function renderSnow(){
 function spawnSnowflake(initial){
   const layer=$("snow-layer"),log=cur&&chats.get(cur)?.log;
   if(!layer||!log||!snowEnabled())return;
-  const f=document.createElement("span");f.className="snowflake";f.textContent=Math.random()>.75?"✻":"❄";
-  f.style.left=(Math.random()*100)+"vw";f.style.fontSize=(8+Math.random()*12)+"px";
+  const f=document.createElement("span");f.className="snowflake";
+  const size=12+Math.random()*15,arm=Math.random()>.5?19:16;
+  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+  svg.setAttribute("viewBox","-24 -24 48 48");svg.setAttribute("aria-hidden","true");
+  svg.innerHTML='<defs><linearGradient id="ice-'+Math.random().toString(36).slice(2)+'" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".55" stop-color="#b9edff"/><stop offset="1" stop-color="#70bfe8"/></linearGradient></defs><g fill="none" stroke="url(#ice-'+(svg.querySelector("linearGradient")?.id||"")+' )" stroke-linecap="round" stroke-linejoin="round"></g>';
+  const g=svg.querySelector("g");g.setAttribute("stroke","#d9f5ff");g.setAttribute("stroke-width","1.65");
+  for(let n=0;n<6;n++){const armPath=document.createElementNS("http://www.w3.org/2000/svg","path");armPath.setAttribute("d","M0 -3 L0 -"+arm+" M0 -"+(arm*.48)+" L-4 -"+(arm*.68)+" M0 -"+(arm*.48)+" L4 -"+(arm*.68)+" M0 -"+(arm*.72)+" L-3 -"+(arm*.88)+" M0 -"+(arm*.72)+" L3 -"+(arm*.88));armPath.setAttribute("transform","rotate("+(n*60)+")");g.append(armPath);}
+  const core=document.createElementNS("http://www.w3.org/2000/svg","path");core.setAttribute("d","M0 -3 L2.6 -1.5 L2.6 1.5 L0 3 L-2.6 1.5 L-2.6 -1.5 Z");core.setAttribute("fill","#eafaff");core.setAttribute("stroke","none");g.append(core);
+  f.append(svg);f.style.width=size+"px";f.style.height=size+"px";
+  f.style.left=(Math.random()*100)+"vw";
   f.style.animationDuration=(5+Math.random()*5)+"s";
   if(initial)f.style.animationDelay=(-Math.random()*5)+"s";
   layer.append(f);
